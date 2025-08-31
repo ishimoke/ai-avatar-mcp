@@ -1,0 +1,95 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Project Overview
+
+This is an AI Avatar system with real-time control capabilities, consisting of two main components:
+
+- **avatar-mcp**: Node.js/TypeScript WebSocket server that acts as a bridge between AI clients and Unity
+- **unity-avatar**: Unity 3D application that renders and controls the avatar
+
+The system uses a custom MCP (Model Control Protocol) for real-time communication between AI systems and the Unity avatar.
+
+## Architecture
+
+### avatar-mcp (Node.js Server)
+- WebSocket server on port 8080 at `/mcp` endpoint
+- Handles authentication via `Sec-WebSocket-Protocol` header with token
+- Manages connections from Unity clients and AI clients
+- Broadcasts state updates from Unity to subscribed AI clients
+- Routes commands from AI clients to Unity
+
+### unity-avatar (Unity Client)
+- Unity 3D project with avatar control systems
+- Connects to MCP server via WebSocket
+- Provides real-time avatar state updates (pose, animation, blendshapes)
+- Receives and executes avatar control commands
+
+### Key Components
+
+**Unity Avatar Controllers:**
+- `PoseController`: Handles avatar position/rotation
+- `AnimationController`: Manages animation playback
+- `BlendshapeController`: Controls facial expressions
+- `McpBridge`: WebSocket communication with MCP server
+
+**Network Layer:**
+- JSON-RPC based message protocol
+- Real-time state synchronization at 15Hz
+- Thread-safe message queuing for Unity main thread
+
+## Common Development Commands
+
+### avatar-mcp (Node.js)
+```bash
+cd avatar-mcp
+npm install          # Install dependencies
+npm run build        # Compile TypeScript to JavaScript
+npm run dev          # Build and start server
+npm start            # Start server (requires prior build)
+npm run clean        # Remove build artifacts
+```
+
+### unity-avatar
+- Open project in Unity Editor (Unity 2022.3+ recommended)
+- Build process handled through Unity Editor
+- Scene: `Assets/Scenes/SampleScene.unity`
+
+## Development Setup
+
+1. Start the MCP server:
+   ```bash
+   cd avatar-mcp
+   npm run dev
+   ```
+
+2. Open Unity project and play the scene
+3. Unity will auto-connect to `ws://localhost:8080/mcp` with token `dev-token`
+
+## Key Configuration
+
+### Environment Variables
+- `MCP_TOKEN`: Authentication token for WebSocket connections (default: "dev-token")
+
+### Unity Configuration (McpBridge component)
+- `serverUrl`: WebSocket server URL (default: "ws://localhost:8080/mcp")
+- `authToken`: Authentication token (default: "dev-token") 
+- `statePushHz`: State update frequency (default: 15Hz)
+- `avatarId`: Identifier for the avatar instance
+
+## Message Protocol
+
+The system uses JSON-RPC 2.0 over WebSockets:
+
+### Avatar Control Commands (AI Client → Unity)
+- `set_pose`: Update avatar position/rotation
+- `play_animation`: Trigger animation playback  
+- `set_blendshape`: Control facial expressions
+
+### State Updates (Unity → AI Clients)
+- `state_update`: Periodic avatar state broadcast including pose, animation, and blendshape data
+
+### Management Commands
+- `get_avatar_state`: Request current avatar state
+- `subscribe_state`: Subscribe to state updates
