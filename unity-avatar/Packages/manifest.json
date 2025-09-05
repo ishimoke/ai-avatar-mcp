@@ -1,6 +1,8 @@
 {
   "dependencies": {
     "com.endel.nativewebsocket": "https://github.com/endel/NativeWebSocket.git#upm",
+    "com.vrmc.vrm": "https://github.com/vrm-c/vrm-unity-sdk.git?path=Assets/VRM10#v0.13.0",
+    "com.vrmc.univrm": "https://github.com/vrm-c/vrm-unity-sdk.git?path=Assets/UniVRM#v0.13.0",
     "com.unity.ai.navigation": "2.0.8",
     "com.unity.collab-proxy": "2.9.1",
     "com.unity.ide.rider": "3.0.36",
