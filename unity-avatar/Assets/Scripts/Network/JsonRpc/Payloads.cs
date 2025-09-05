@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace Avatar.Network.JsonRpc
 {
@@ -7,6 +8,7 @@ namespace Avatar.Network.JsonRpc
     {
         public float[] position;
         public float[] rotation_q;
+        public Dictionary<string, float[]> bone_rotations;
     }
 
     [Serializable]
