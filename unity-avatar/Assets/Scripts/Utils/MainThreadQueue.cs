@@ -2,7 +2,7 @@ using System;
 using System.Collections.Concurrent;
 using UnityEngine;
 
-namespace UnityAvatar.Utils {
+namespace AiAvatar.Utils {
     public class MainThreadQueue : MonoBehaviour {
         private static readonly ConcurrentQueue<Action> queue = new();
 

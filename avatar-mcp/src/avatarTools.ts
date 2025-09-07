@@ -1,0 +1,535 @@
+// avatarTools.ts - MCP Avatar Control Tools
+
+export interface McpTool {
+  name: string;
+  description: string;
+  inputSchema: any;
+}
+
+// Avatar control tool definitions
+export const AVATAR_TOOLS: McpTool[] = [
+  {
+    name: 'avatar_load_vrm',
+    description: 'Load a VRM model file into the avatar system',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        filePath: {
+          type: 'string',
+          description: 'Path to the VRM file (relative to StreamingAssets/Models/ or absolute path)'
+        }
+      },
+      required: ['filePath']
+    }
+  },
+  {
+    name: 'avatar_walk_to',
+    description: 'Make the avatar walk to a specified position with walking animation',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        x: {
+          type: 'number',
+          description: 'Target X coordinate in world space'
+        },
+        y: {
+          type: 'number',
+          description: 'Target Y coordinate in world space (height)'
+        },
+        z: {
+          type: 'number',
+          description: 'Target Z coordinate in world space'
+        },
+        speed: {
+          type: 'string',
+          enum: ['walk', 'run'],
+          default: 'walk',
+          description: 'Movement speed type'
+        }
+      },
+      required: ['x', 'y', 'z']
+    }
+  },
+  {
+    name: 'avatar_teleport_to',
+    description: 'Instantly teleport the avatar to a specified position',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        x: {
+          type: 'number',
+          description: 'Target X coordinate in world space'
+        },
+        y: {
+          type: 'number',
+          description: 'Target Y coordinate in world space (height)'
+        },
+        z: {
+          type: 'number',
+          description: 'Target Z coordinate in world space'
+        }
+      },
+      required: ['x', 'y', 'z']
+    }
+  },
+  {
+    name: 'avatar_set_pose',
+    description: 'Set the avatar pose including rotation and bone rotations',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        rotation: {
+          type: 'array',
+          items: { type: 'number' },
+          minItems: 4,
+          maxItems: 4,
+          description: 'Avatar rotation quaternion [x, y, z, w]'
+        },
+        bone_rotations: {
+          type: 'object',
+          additionalProperties: {
+            type: 'array',
+            items: { type: 'number' },
+            minItems: 4,
+            maxItems: 4
+          },
+          description: 'Bone rotations as quaternions [x, y, z, w]. Keys: head, neck, spine, chest, leftupperarm, leftlowerarm, lefthand, rightupperarm, rightlowerarm, righthand, etc.'
+        }
+      }
+    }
+  },
+  {
+    name: 'avatar_play_animation',
+    description: 'Play an animation clip on the avatar',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        clipName: {
+          type: 'string',
+          description: 'Name of the animation clip to play'
+        },
+        layer: {
+          type: 'integer',
+          default: 0,
+          description: 'Animation layer (0 = base layer)'
+        },
+        crossfadeDuration: {
+          type: 'integer',
+          default: 0,
+          description: 'Crossfade duration in milliseconds'
+        }
+      },
+      required: ['clipName']
+    }
+  },
+  {
+    name: 'avatar_set_expression',
+    description: 'Set facial expression or blendshape on the avatar',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        expressionName: {
+          type: 'string',
+          description: 'Expression name (happy, sad, angry, surprised, blink, etc.) or blendshape name'
+        },
+        weight: {
+          type: 'number',
+          minimum: 0,
+          maximum: 1,
+          description: 'Expression weight/intensity (0.0 to 1.0)'
+        },
+        duration: {
+          type: 'integer',
+          default: 0,
+          description: 'Transition duration in milliseconds'
+        }
+      },
+      required: ['expressionName', 'weight']
+    }
+  },
+  {
+    name: 'avatar_get_state',
+    description: 'Get the current state of the avatar including position, pose, active animations, and expressions',
+    inputSchema: {
+      type: 'object',
+      properties: {}
+    }
+  },
+  {
+    name: 'avatar_get_available_animations',
+    description: 'Get list of available animation clips',
+    inputSchema: {
+      type: 'object',
+      properties: {}
+    }
+  },
+  {
+    name: 'avatar_get_available_expressions',
+    description: 'Get list of available expressions and blendshapes',
+    inputSchema: {
+      type: 'object',
+      properties: {}
+    }
+  },
+  {
+    name: 'avatar_stop_movement',
+    description: 'Stop current avatar movement and return to idle',
+    inputSchema: {
+      type: 'object',
+      properties: {}
+    }
+  },
+  {
+    name: 'avatar_stop_animation',
+    description: 'Stop current animation and return to idle',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        layer: {
+          type: 'integer',
+          default: 0,
+          description: 'Animation layer to stop (0 = base layer)'
+        }
+      }
+    }
+  }
+];
+
+// Tool execution result interface
+export interface ToolExecutionResult {
+  success: boolean;
+  content?: any[];
+  error?: string;
+}
+
+export class AvatarToolExecutor {
+  constructor(private unitySocket: any) {}
+
+  async executeTool(toolName: string, args: any): Promise<ToolExecutionResult> {
+    if (!this.unitySocket || this.unitySocket.readyState !== this.unitySocket.OPEN) {
+      return {
+        success: false,
+        error: 'Unity client is not connected'
+      };
+    }
+
+    try {
+      switch (toolName) {
+        case 'avatar_load_vrm':
+          return await this.loadVrm(args.filePath);
+        
+        case 'avatar_walk_to':
+          return await this.walkTo(args);
+        
+        case 'avatar_teleport_to':
+          return await this.teleportTo(args);
+        
+        case 'avatar_set_pose':
+          return await this.setPose(args);
+        
+        case 'avatar_play_animation':
+          return await this.playAnimation(args);
+        
+        case 'avatar_set_expression':
+          return await this.setExpression(args);
+        
+        case 'avatar_get_state':
+          return await this.getState();
+        
+        case 'avatar_get_available_animations':
+          return await this.getAvailableAnimations();
+        
+        case 'avatar_get_available_expressions':
+          return await this.getAvailableExpressions();
+        
+        case 'avatar_stop_movement':
+          return await this.stopMovement();
+        
+        case 'avatar_stop_animation':
+          return await this.stopAnimation(args.layer || 0);
+        
+        default:
+          return {
+            success: false,
+            error: `Unknown tool: ${toolName}`
+          };
+      }
+    } catch (error) {
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : String(error)
+      };
+    }
+  }
+
+  private async loadVrm(filePath: string): Promise<ToolExecutionResult> {
+    const response = await this.sendUnityCommand('load_vrm', { filePath });
+    
+    if (response.error) {
+      return {
+        success: false,
+        error: response.error.message || 'Failed to load VRM'
+      };
+    }
+
+    return {
+      success: true,
+      content: [{
+        type: 'text',
+        text: `VRM model loaded successfully: ${filePath}`
+      }]
+    };
+  }
+
+  private async walkTo(args: any): Promise<ToolExecutionResult> {
+    const moveData = {
+      position: [args.x, args.y, args.z],
+      movementType: args.speed === 'run' ? 'run' : 'walk'
+    };
+
+    const response = await this.sendUnityCommand('move_to', moveData);
+    
+    if (response.error) {
+      return {
+        success: false,
+        error: response.error.message || 'Failed to start movement'
+      };
+    }
+
+    return {
+      success: true,
+      content: [{
+        type: 'text',
+        text: `Avatar is ${args.speed || 'walking'} to position (${args.x}, ${args.y}, ${args.z})`
+      }]
+    };
+  }
+
+  private async teleportTo(args: any): Promise<ToolExecutionResult> {
+    const teleportData = {
+      position: [args.x, args.y, args.z],
+      movementType: 'teleport'
+    };
+
+    const response = await this.sendUnityCommand('move_to', teleportData);
+    
+    if (response.error) {
+      return {
+        success: false,
+        error: response.error.message || 'Failed to teleport'
+      };
+    }
+
+    return {
+      success: true,
+      content: [{
+        type: 'text',
+        text: `Avatar teleported to position (${args.x}, ${args.y}, ${args.z})`
+      }]
+    };
+  }
+
+  private async setPose(args: any): Promise<ToolExecutionResult> {
+    const poseData: any = {};
+    
+    if (args.rotation) poseData.rotation_q = args.rotation;
+    if (args.bone_rotations) poseData.bone_rotations = args.bone_rotations;
+
+    const response = await this.sendUnityCommand('set_pose', poseData);
+    
+    if (response.error) {
+      return {
+        success: false,
+        error: response.error.message || 'Failed to set pose'
+      };
+    }
+
+    return {
+      success: true,
+      content: [{
+        type: 'text',
+        text: 'Avatar pose updated successfully'
+      }]
+    };
+  }
+
+  private async playAnimation(args: any): Promise<ToolExecutionResult> {
+    const animData = {
+      clip: args.clipName,
+      layer: args.layer || 0,
+      crossfade_ms: args.crossfadeDuration || 0
+    };
+
+    const response = await this.sendUnityCommand('play_animation', animData);
+    
+    if (response.error) {
+      return {
+        success: false,
+        error: response.error.message || 'Failed to play animation'
+      };
+    }
+
+    return {
+      success: true,
+      content: [{
+        type: 'text',
+        text: `Animation '${args.clipName}' started on layer ${args.layer || 0}`
+      }]
+    };
+  }
+
+  private async setExpression(args: any): Promise<ToolExecutionResult> {
+    const expressionData = {
+      name: args.expressionName,
+      value: args.weight,
+      duration_ms: args.duration || 0
+    };
+
+    const response = await this.sendUnityCommand('set_expression', expressionData);
+    
+    if (response.error) {
+      return {
+        success: false,
+        error: response.error.message || 'Failed to set expression'
+      };
+    }
+
+    return {
+      success: true,
+      content: [{
+        type: 'text',
+        text: `Expression '${args.expressionName}' set to ${args.weight}`
+      }]
+    };
+  }
+
+  private async getState(): Promise<ToolExecutionResult> {
+    const response = await this.sendUnityCommand('get_avatar_state', {});
+    
+    if (response.error) {
+      return {
+        success: false,
+        error: response.error.message || 'Failed to get avatar state'
+      };
+    }
+
+    return {
+      success: true,
+      content: [{
+        type: 'text',
+        text: `Avatar State:\n${JSON.stringify(response.result, null, 2)}`
+      }]
+    };
+  }
+
+  private async getAvailableAnimations(): Promise<ToolExecutionResult> {
+    const response = await this.sendUnityCommand('get_available_animations', {});
+    
+    if (response.error) {
+      return {
+        success: false,
+        error: response.error.message || 'Failed to get available animations'
+      };
+    }
+
+    const animations = response.result?.animations || [];
+    return {
+      success: true,
+      content: [{
+        type: 'text',
+        text: `Available Animations:\n${animations.join('\n')}`
+      }]
+    };
+  }
+
+  private async getAvailableExpressions(): Promise<ToolExecutionResult> {
+    const response = await this.sendUnityCommand('get_available_expressions', {});
+    
+    if (response.error) {
+      return {
+        success: false,
+        error: response.error.message || 'Failed to get available expressions'
+      };
+    }
+
+    const expressions = response.result?.expressions || [];
+    return {
+      success: true,
+      content: [{
+        type: 'text',
+        text: `Available Expressions:\n${expressions.join('\n')}`
+      }]
+    };
+  }
+
+  private async stopMovement(): Promise<ToolExecutionResult> {
+    const response = await this.sendUnityCommand('stop_movement', {});
+    
+    if (response.error) {
+      return {
+        success: false,
+        error: response.error.message || 'Failed to stop movement'
+      };
+    }
+
+    return {
+      success: true,
+      content: [{
+        type: 'text',
+        text: 'Avatar movement stopped'
+      }]
+    };
+  }
+
+  private async stopAnimation(layer: number): Promise<ToolExecutionResult> {
+    const response = await this.sendUnityCommand('stop_animation', { layer });
+    
+    if (response.error) {
+      return {
+        success: false,
+        error: response.error.message || 'Failed to stop animation'
+      };
+    }
+
+    return {
+      success: true,
+      content: [{
+        type: 'text',
+        text: `Animation stopped on layer ${layer}`
+      }]
+    };
+  }
+
+  private async sendUnityCommand(method: string, params: any): Promise<any> {
+    return new Promise((resolve) => {
+      const id = Math.random().toString(36).substr(2, 9);
+      const message = {
+        jsonrpc: '2.0',
+        id,
+        method,
+        params
+      };
+
+      // Set up response handler with timeout
+      const timeout = setTimeout(() => {
+        resolve({ error: { message: 'Request timeout' } });
+      }, 10000);
+
+      const messageHandler = (data: Buffer) => {
+        try {
+          const response = JSON.parse(data.toString());
+          if (response.id === id) {
+            clearTimeout(timeout);
+            this.unitySocket.off('message', messageHandler);
+            resolve(response);
+          }
+        } catch (e) {
+          // Ignore parse errors for other messages
+        }
+      };
+
+      this.unitySocket.on('message', messageHandler);
+      this.unitySocket.send(JSON.stringify(message));
+    });
+  }
+}
