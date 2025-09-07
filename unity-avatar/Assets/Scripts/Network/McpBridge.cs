@@ -1,31 +1,33 @@
 // Assets/Scripts/Network/McpBridge.cs
 using System.Text;
 using UnityEngine;
-using NativeWebSocket;                 // UPM �œ������Ă�������
-using UnityAvatar.Avatar;             // Pose/Animation/Blend �R���g���[��
-using UnityAvatar.Network.JsonRpc;    // RpcDispatcher / �p�����[�^�^
-using UnityAvatar.Utils;              // MainThreadQueue
+using NativeWebSocket;                 
+using AiAvatar.Avatar;             
+using Avatar.Network.JsonRpc;    
+using AiAvatar.Utils;              
 
-namespace UnityAvatar.Network
+namespace AiAvatar.Network
 {
     [DefaultExecutionOrder(-100)]
     public class McpBridge : MonoBehaviour
     {
         [Header("Connection")]
         [SerializeField] private string serverUrl = "ws://localhost:8080/mcp";
-        [SerializeField] private string authToken = "dev-token"; // Sec-WebSocket-Protocol �ɐς�
+        [SerializeField] private string authToken = "dev-token";
         [SerializeField, Range(1, 60)] private int statePushHz = 15;
 
         [Header("Avatar Binding")]
         [SerializeField] private string avatarId = "hero01";
-        [SerializeField] private Transform avatarRoot;               // �ʒu�E��]
-        [SerializeField] private Animator animator;                  // �A�j������
-        [SerializeField] private SkinnedMeshRenderer faceSmr;        // �\�� (State�\���p�ɎQ�ƕێ�)
+        [SerializeField] private Transform avatarRoot;
+        [SerializeField] private Animator animator;
+        [SerializeField] private SkinnedMeshRenderer faceSmr;
 
         [Header("Controllers")]
         [SerializeField] private PoseController pose;
         [SerializeField] private AnimationController anim;
         [SerializeField] private BlendshapeController blend;
+        [SerializeField] private MovementController movement;
+        [SerializeField] private VrmLoader vrmLoader;
 
         private WebSocket _ws;
         private float _statePushAccum;
@@ -57,7 +59,7 @@ namespace UnityAvatar.Network
 #if !UNITY_WEBGL || UNITY_EDITOR
             _ws?.DispatchMessageQueue();
 #endif
-            // ��� state push
+            // State push
             _statePushAccum += Time.deltaTime;
             if (_statePushAccum >= (1f / Mathf.Max(1, statePushHz)))
             {
@@ -71,12 +73,12 @@ namespace UnityAvatar.Network
             if (_ws != null) await _ws.Close();
         }
 
-        // ---- ��M
+        // ---- Message Handling
         private void OnWsMessage(byte[] data)
         {
             var json = Encoding.UTF8.GetString(data);
 
-            // RpcDispatcher �� JSON �����S�Ɍy�ʃp�[�X �� �e�R���g���[���ֈϏ�
+            // Try RpcDispatcher first for basic commands
             if (RpcDispatcher.TryDispatch(
                 json,
                 onPose: p => MainThreadQueue.Enqueue(() => pose?.Apply(p)),
@@ -84,7 +86,7 @@ namespace UnityAvatar.Network
                 onBlend: b => MainThreadQueue.Enqueue(() => blend?.Apply(b)),
                 out var ackId))
             {
-                // ACK�iid �t�����b�Z�[�W�ɑ΂��āj
+                // Send ACK for messages with ID
                 if (!string.IsNullOrEmpty(ackId))
                 {
                     var ack = $"{{\"jsonrpc\":\"2.0\",\"method\":\"ack\",\"params\":{{\"id\":\"{ackId}\",\"ok\":true}}}}";
@@ -93,7 +95,7 @@ namespace UnityAvatar.Network
                 return;
             }
 
-            // ��̃f�B�X�p�b�`�ΏۊO�̃��\�b�h�iget_avatar_state / subscribe_state ���j�͂����ŏ���
+            // Handle new MCP commands
             var inc = JsonUtility.FromJson<RpcBase>(json);
             if (inc == null || string.IsNullOrEmpty(inc.method)) return;
 
@@ -104,7 +106,7 @@ namespace UnityAvatar.Network
                     break;
 
                 case "subscribe_state":
-                    // ���Push�O��Ȃ̂�ACK�̂�
+                    // State push is automatic, just send ACK
                     if (!string.IsNullOrEmpty(inc.id))
                     {
                         var ack = $"{{\"jsonrpc\":\"2.0\",\"method\":\"ack\",\"params\":{{\"id\":\"{inc.id}\",\"ok\":true}}}}";
@@ -112,11 +114,172 @@ namespace UnityAvatar.Network
                     }
                     break;
 
+                // New MCP commands
+                case "load_vrm":
+                    HandleLoadVrm(inc);
+                    break;
+
+                case "move_to":
+                    HandleMoveTo(inc);
+                    break;
+
+                case "stop_movement":
+                    HandleStopMovement(inc);
+                    break;
+
+                case "get_available_animations":
+                    HandleGetAvailableAnimations(inc);
+                    break;
+
+                case "get_available_expressions":
+                    HandleGetAvailableExpressions(inc);
+                    break;
+
                 default:
-                    // ���Ή����\�b�h�̓��O�̂�
                     Debug.Log($"[McpBridge] Unknown method: {inc.method}");
+                    // Send error response for unhandled commands
+                    if (!string.IsNullOrEmpty(inc.id))
+                    {
+                        var error = $"{{\"jsonrpc\":\"2.0\",\"id\":\"{inc.id}\",\"error\":{{\"code\":-32601,\"message\":\"Method not found: {inc.method}\"}}}}";
+                        _ws.SendText(error);
+                    }
                     break;
             }
+        }
+
+        // ---- New Command Handlers
+        private async void HandleLoadVrm(RpcBase msg)
+        {
+            if (vrmLoader == null)
+            {
+                SendErrorResponse(msg.id, "VrmLoader not found");
+                return;
+            }
+
+            try
+            {
+                var param = JsonUtility.FromJson<LoadVrmPayload>(JsonUtility.ToJson(msg));
+                if (string.IsNullOrEmpty(param.filePath))
+                {
+                    SendErrorResponse(msg.id, "filePath is required");
+                    return;
+                }
+
+                var result = await vrmLoader.LoadVrmAsync(param.filePath);
+                if (result != null)
+                {
+                    SendSuccessResponse(msg.id, new { loaded = true, path = param.filePath });
+                }
+                else
+                {
+                    SendErrorResponse(msg.id, "Failed to load VRM");
+                }
+            }
+            catch (System.Exception e)
+            {
+                SendErrorResponse(msg.id, $"VRM load error: {e.Message}");
+            }
+        }
+
+        private void HandleMoveTo(RpcBase msg)
+        {
+            if (movement == null)
+            {
+                SendErrorResponse(msg.id, "MovementController not found");
+                return;
+            }
+
+            try
+            {
+                var param = JsonUtility.FromJson<MoveToPayload>(JsonUtility.ToJson(msg));
+                if (param.position == null || param.position.Length < 3)
+                {
+                    SendErrorResponse(msg.id, "Invalid position array");
+                    return;
+                }
+
+                Vector3 targetPos = new Vector3(param.position[0], param.position[1], param.position[2]);
+                MovementController.MovementType moveType = MovementController.MovementType.Walk;
+
+                if (!string.IsNullOrEmpty(param.movementType))
+                {
+                    switch (param.movementType.ToLower())
+                    {
+                        case "run":
+                            moveType = MovementController.MovementType.Run;
+                            break;
+                        case "teleport":
+                            moveType = MovementController.MovementType.Teleport;
+                            break;
+                    }
+                }
+
+                movement.MoveTo(targetPos, moveType);
+                SendSuccessResponse(msg.id, new { 
+                    started = true, 
+                    target = param.position,
+                    type = moveType.ToString().ToLower()
+                });
+            }
+            catch (System.Exception e)
+            {
+                SendErrorResponse(msg.id, $"Movement error: {e.Message}");
+            }
+        }
+
+        private void HandleStopMovement(RpcBase msg)
+        {
+            if (movement == null)
+            {
+                SendErrorResponse(msg.id, "MovementController not found");
+                return;
+            }
+
+            movement.StopMovement();
+            SendSuccessResponse(msg.id, new { stopped = true });
+        }
+
+        private void HandleGetAvailableAnimations(RpcBase msg)
+        {
+            if (anim == null)
+            {
+                SendErrorResponse(msg.id, "AnimationController not found");
+                return;
+            }
+
+            var animations = anim.GetAvailableClips();
+            SendSuccessResponse(msg.id, new { animations });
+        }
+
+        private void HandleGetAvailableExpressions(RpcBase msg)
+        {
+            if (blend == null)
+            {
+                SendErrorResponse(msg.id, "BlendshapeController not found");
+                return;
+            }
+
+            var expressions = blend.GetAvailableExpressions();
+            SendSuccessResponse(msg.id, new { expressions });
+        }
+
+        // ---- Response Helpers
+        private async void SendSuccessResponse(string id, object result)
+        {
+            if (string.IsNullOrEmpty(id)) return;
+            var response = new { jsonrpc = "2.0", id, result };
+            await _ws.SendText(JsonUtility.ToJson(response));
+        }
+
+        private async void SendErrorResponse(string id, string message)
+        {
+            if (string.IsNullOrEmpty(id)) return;
+            var response = new { 
+                jsonrpc = "2.0", 
+                id, 
+                error = new { code = -32000, message } 
+            };
+            await _ws.SendText(JsonUtility.ToJson(response));
         }
 
         // ---- State Push & Reply
@@ -139,8 +302,17 @@ namespace UnityAvatar.Network
         {
             var poseObj = new
             {
-                position = new float[] { avatarRoot ? avatarRoot.position.x : 0f, avatarRoot ? avatarRoot.position.y : 0f, avatarRoot ? avatarRoot.position.z : 0f },
-                rotation_q = new float[] { avatarRoot ? avatarRoot.rotation.x : 0f, avatarRoot ? avatarRoot.rotation.y : 0f, avatarRoot ? avatarRoot.rotation.z : 0f, avatarRoot ? avatarRoot.rotation.w : 1f }
+                position = new float[] { 
+                    avatarRoot ? avatarRoot.position.x : 0f, 
+                    avatarRoot ? avatarRoot.position.y : 0f, 
+                    avatarRoot ? avatarRoot.position.z : 0f 
+                },
+                rotation_q = new float[] { 
+                    avatarRoot ? avatarRoot.rotation.x : 0f, 
+                    avatarRoot ? avatarRoot.rotation.y : 0f, 
+                    avatarRoot ? avatarRoot.rotation.z : 0f, 
+                    avatarRoot ? avatarRoot.rotation.w : 1f 
+                }
             };
 
             var animInfo = new
@@ -149,7 +321,23 @@ namespace UnityAvatar.Network
                 normalizedTime = GetCurrentNormalizedTime(0)
             };
 
-            // �K�v�Ȃ��v�u�����h�l���l�߂�i�����ł͋�̎����j
+            // Movement state
+            var movementInfo = new
+            {
+                isMoving = movement ? movement.IsMoving() : false,
+                currentPosition = movement ? new float[] { 
+                    movement.GetCurrentPosition().x,
+                    movement.GetCurrentPosition().y,
+                    movement.GetCurrentPosition().z
+                } : new float[3],
+                targetPosition = movement ? new float[] { 
+                    movement.GetTargetPosition().x,
+                    movement.GetTargetPosition().y,
+                    movement.GetTargetPosition().z
+                } : new float[3]
+            };
+
+            // Blendshape values (placeholder)
             var blendObj = new System.Collections.Generic.Dictionary<string, float>();
 
             return new
@@ -158,7 +346,9 @@ namespace UnityAvatar.Network
                 tick = Time.frameCount,
                 pose = poseObj,
                 anim = animInfo,
-                blend = blendObj
+                movement = movementInfo,
+                blend = blendObj,
+                hasVrmLoaded = vrmLoader ? vrmLoader.HasAvatar() : false
             };
         }
 
@@ -166,7 +356,6 @@ namespace UnityAvatar.Network
         {
             if (animator == null) return "";
             var st = animator.GetCurrentAnimatorStateInfo(layer);
-            // ���^�p�ł̓X�e�[�g���ɍ��킹�Ď擾���@�𒲐�
             return st.shortNameHash.ToString();
         }
 
@@ -177,11 +366,28 @@ namespace UnityAvatar.Network
         }
     }
 
-    // JsonUtility �Ōy����ǂ݂��邽�߂̍ŏ��x�[�X
+    // ---- Payload Classes
     [System.Serializable]
     internal class RpcBase
     {
         public string id;
         public string method;
+    }
+
+    [System.Serializable]
+    internal class LoadVrmPayload
+    {
+        public string id;
+        public string method;
+        public string filePath;
+    }
+
+    [System.Serializable]
+    internal class MoveToPayload
+    {
+        public string id;
+        public string method;
+        public float[] position;
+        public string movementType;
     }
 }

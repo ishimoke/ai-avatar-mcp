@@ -1,13 +1,14 @@
-// server.ts (Node 18+)
+// server.ts (Node 18+) - MCP Avatar Control Server
 import { WebSocketServer, WebSocket } from 'ws';
 import http from 'http';
-import crypto from 'crypto';
+import { AVATAR_TOOLS, AvatarToolExecutor } from './avatarTools.js';
+import type { ToolExecutionResult } from './avatarTools.js';
 
 type Json = any;
 
 const HTTP_PORT = 8080;
 const WS_PATH = '/mcp';
-const AUTH_TOKEN = process.env.MCP_TOKEN || 'dev-token'; // 簡易
+const AUTH_TOKEN = process.env.MCP_TOKEN || 'dev-token';
 
 const server = http.createServer((req, res) => {
   if (req.url === '/health') { res.writeHead(200); res.end('ok'); return; }
@@ -16,10 +17,13 @@ const server = http.createServer((req, res) => {
 
 const wss = new WebSocketServer({ server, path: WS_PATH });
 
-/** Unity クライアントは 1 台想定（増やすなら管理テーブルに） */
+/** Unity クライアントは 1 台想定 */
 let unitySocket: WebSocket | null = null;
 
-/** state 購読者（AIクライアント等） */
+/** MCP クライアント */
+const mcpClients = new Set<WebSocket>();
+
+/** state 購読者（非MCP クライアント等） */
 const subscribers = new Set<WebSocket>();
 
 function send(ws: WebSocket | null, msg: Json) {
@@ -34,67 +38,214 @@ function broadcast(to: Set<WebSocket>, msg: Json) {
 
 function isAuthorized(req: http.IncomingMessage) {
   const token = (req.headers['sec-websocket-protocol'] || '').toString();
-  return token === AUTH_TOKEN; // Sec-WebSocket-Protocol にトークンを積む簡易認証
+  return token === AUTH_TOKEN;
+}
+
+// MCP Protocol handlers
+function handleMcpInitialize(ws: WebSocket, msg: Json) {
+  const response = {
+    jsonrpc: '2.0',
+    id: msg.id,
+    result: {
+      protocolVersion: '2024-11-05',
+      capabilities: {
+        tools: {}
+      },
+      serverInfo: {
+        name: 'avatar-mcp-server',
+        version: '1.0.0'
+      }
+    }
+  };
+  send(ws, response);
+}
+
+function handleMcpListTools(ws: WebSocket, msg: Json) {
+  const response = {
+    jsonrpc: '2.0',
+    id: msg.id,
+    result: {
+      tools: AVATAR_TOOLS
+    }
+  };
+  send(ws, response);
+}
+
+async function handleMcpCallTool(ws: WebSocket, msg: Json) {
+  const { name, arguments: args } = msg.params;
+  
+  if (!unitySocket) {
+    const response = {
+      jsonrpc: '2.0',
+      id: msg.id,
+      error: {
+        code: -32000,
+        message: 'Unity client is not connected'
+      }
+    };
+    send(ws, response);
+    return;
+  }
+
+  try {
+    const executor = new AvatarToolExecutor(unitySocket);
+    const result = await executor.executeTool(name, args);
+    
+    if (result.success) {
+      const response = {
+        jsonrpc: '2.0',
+        id: msg.id,
+        result: {
+          content: result.content || []
+        }
+      };
+      send(ws, response);
+    } else {
+      const response = {
+        jsonrpc: '2.0',
+        id: msg.id,
+        error: {
+          code: -32001,
+          message: result.error || 'Tool execution failed'
+        }
+      };
+      send(ws, response);
+    }
+  } catch (error) {
+    const response = {
+      jsonrpc: '2.0',
+      id: msg.id,
+      error: {
+        code: -32002,
+        message: error instanceof Error ? error.message : 'Unknown error'
+      }
+    };
+    send(ws, response);
+  }
 }
 
 wss.on('connection', (ws, req) => {
   // Temporarily disable auth for testing
   // if (!isAuthorized(req)) { ws.close(1008, 'unauthorized'); return; }
 
-  // 役割の申告（"role": "unity" | "client"）
+  let clientType: 'unity' | 'mcp' | 'legacy' | null = null;
+
+  // Handle first message to determine client type
   ws.once('message', (raw) => {
-    let hello: Json;
-    try { hello = JSON.parse(raw.toString()); } catch { ws.close(1003, 'bad-json'); return; }
-    if (hello?.method !== 'hello' || !hello?.params?.role) { ws.close(1003,'bad-hello'); return; }
+    let msg: Json;
+    try { 
+      msg = JSON.parse(raw.toString()); 
+    } catch { 
+      ws.close(1003, 'bad-json'); 
+      return; 
+    }
 
-    const role = hello.params.role;
-    if (role === 'unity') {
-      // Unity 用
-      if (unitySocket && unitySocket !== ws) unitySocket.close(1012, 'replaced');
-      unitySocket = ws;
-      console.log('Unity connected');
+    // Check if this is an MCP initialize request
+    if (msg.method === 'initialize' && msg.jsonrpc === '2.0') {
+      clientType = 'mcp';
+      console.log('MCP client connected');
+      mcpClients.add(ws);
+      
+      handleMcpInitialize(ws, msg);
+      
+      // Handle subsequent MCP messages
+      ws.on('message', async (data) => {
+        let mcpMsg: Json;
+        try { 
+          mcpMsg = JSON.parse(data.toString()); 
+        } catch { 
+          return; 
+        }
 
-      ws.on('message', (data) => {
-        // Unity→サーバーのメッセージ（ack/state_update など）
-        let msg: Json;
-        try { msg = JSON.parse(data.toString()); } catch { return; }
-        if (msg?.method === 'state_update') {
-          broadcast(subscribers, msg); // そのまま購読者へ
-        } else if (msg?.method === 'ack') {
-          // 必要なら保留中IDへルーティング
+        switch (mcpMsg.method) {
+          case 'tools/list':
+            handleMcpListTools(ws, mcpMsg);
+            break;
+          case 'tools/call':
+            await handleMcpCallTool(ws, mcpMsg);
+            break;
+          default:
+            const errorResponse = {
+              jsonrpc: '2.0',
+              id: mcpMsg.id,
+              error: {
+                code: -32601,
+                message: `Method not found: ${mcpMsg.method}`
+              }
+            };
+            send(ws, errorResponse);
         }
       });
 
-      ws.on('close', () => { if (unitySocket === ws) unitySocket = null; });
+      ws.on('close', () => mcpClients.delete(ws));
+      
+    } else if (msg.method === 'hello' && msg.params?.role) {
+      // Legacy protocol - Unity or subscriber
+      const role = msg.params.role;
+      
+      if (role === 'unity') {
+        clientType = 'unity';
+        if (unitySocket && unitySocket !== ws) unitySocket.close(1012, 'replaced');
+        unitySocket = ws;
+        console.log('Unity connected');
 
+        ws.on('message', (data) => {
+          let unityMsg: Json;
+          try { unityMsg = JSON.parse(data.toString()); } catch { return; }
+          
+          if (unityMsg?.method === 'state_update') {
+            broadcast(subscribers, unityMsg);
+            broadcast(mcpClients, unityMsg);
+          }
+        });
+
+        ws.on('close', () => { 
+          if (unitySocket === ws) unitySocket = null; 
+        });
+
+      } else {
+        clientType = 'legacy';
+        console.log('Legacy client connected');
+        subscribers.add(ws);
+
+        ws.on('message', (data) => {
+          let clientMsg: Json;
+          try { clientMsg = JSON.parse(data.toString()); } catch { return; }
+
+          if (!unitySocket) {
+            if (clientMsg.id) {
+              send(ws, { 
+                jsonrpc: '2.0', 
+                id: clientMsg.id, 
+                error: { code: -32000, message: 'unity-offline' }
+              });
+            }
+            return;
+          }
+          send(unitySocket, clientMsg);
+        });
+
+        ws.on('close', () => subscribers.delete(ws));
+      }
     } else {
-      // AI クライアント等（購読者）
-      console.log('Client connected');
-      subscribers.add(ws);
-
-      ws.on('message', (data) => {
-        let msg: Json;
-        try { msg = JSON.parse(data.toString()); } catch { return; }
-
-        // Client→Unity のコマンドを中継（Unityがいなければエラー返し）
-        if (!unitySocket) {
-          if (msg.id) send(ws, { jsonrpc: '2.0', id: msg.id, error: { code: -32000, message: 'unity-offline' }});
-          return;
-        }
-        // そのまま Unity へ転送
-        send(unitySocket, msg);
-      });
-
-      ws.on('close', () => subscribers.delete(ws));
+      ws.close(1003, 'invalid-hello');
+      return;
     }
   });
 
-  // 心拍
+  // Heartbeat
   const interval = setInterval(() => {
     if (ws.readyState !== ws.OPEN) return;
     ws.ping();
   }, 15000);
-  ws.on('close', () => clearInterval(interval));
+  
+  ws.on('close', () => {
+    clearInterval(interval);
+    // Cleanup based on client type
+    if (clientType === 'mcp') mcpClients.delete(ws);
+    if (clientType === 'legacy') subscribers.delete(ws);
+    if (clientType === 'unity' && unitySocket === ws) unitySocket = null;
+  });
 });
 
 server.listen(HTTP_PORT, () => {
