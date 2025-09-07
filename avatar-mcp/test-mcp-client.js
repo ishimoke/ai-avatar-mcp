@@ -11,7 +11,7 @@ class McpClient {
 
   async connect() {
     return new Promise((resolve, reject) => {
-      this.ws = new WebSocket(this.url);
+      this.ws = new WebSocket(this.url, 'dev-token');
       
       this.ws.on('open', async () => {
         console.log('✅ Connected to MCP server');
@@ -105,12 +105,17 @@ class McpClient {
   }
 
   handleMessage(message) {
+    console.log('📨 Received message:', JSON.stringify(message));
+    
     if (message.id && this.pendingRequests.has(message.id)) {
+      console.log('✅ Resolving pending request:', message.id);
       const { resolve } = this.pendingRequests.get(message.id);
       this.pendingRequests.delete(message.id);
       resolve(message);
     } else if (message.method === 'state_update') {
       console.log('📡 State update:', message.params);
+    } else {
+      console.log('❓ Unhandled message:', message);
     }
   }
 

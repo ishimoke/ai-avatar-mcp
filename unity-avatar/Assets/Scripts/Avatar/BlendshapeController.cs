@@ -9,7 +9,7 @@ namespace AiAvatar.Avatar {
         [SerializeField] VrmLoader vrmLoader;
         
         private Vrm10Instance vrm10Instance;
-        private VRM10ObjectExpression expressionController;
+        private Vrm10RuntimeExpression runtimeExpression;
         
         private void Start()
         {
@@ -30,9 +30,9 @@ namespace AiAvatar.Avatar {
         private void OnAvatarLoaded(GameObject avatarGameObject)
         {
             vrm10Instance = avatarGameObject.GetComponent<Vrm10Instance>();
-            if (vrm10Instance?.Vrm?.Expression != null)
+            if (vrm10Instance?.Runtime?.Expression != null)
             {
-                expressionController = vrm10Instance.Vrm.Expression;
+                runtimeExpression = vrm10Instance.Runtime.Expression;
             }
             
             // Fallback to traditional blendshape if no VRM expression controller
@@ -44,7 +44,7 @@ namespace AiAvatar.Avatar {
         
         public void Apply(BlendPayload blend) {
             // Try VRM expression first
-            if (expressionController != null)
+            if (runtimeExpression != null)
             {
                 ApplyVrmExpression(blend);
             }
@@ -59,9 +59,9 @@ namespace AiAvatar.Avatar {
         {
             // Map common expression names to VRM expressions
             var expressionKey = GetVrmExpressionKey(blend.name);
-            if (expressionKey != null)
+            if (expressionKey.HasValue)
             {
-                expressionController.SetWeight(expressionKey, blend.value);
+                runtimeExpression.SetWeight(expressionKey.Value, blend.value);
             }
             else
             {
@@ -77,7 +77,7 @@ namespace AiAvatar.Avatar {
             }
         }
         
-        private ExpressionKey GetVrmExpressionKey(string expressionName)
+        private ExpressionKey? GetVrmExpressionKey(string expressionName)
         {
             switch (expressionName.ToLower())
             {
@@ -100,9 +100,9 @@ namespace AiAvatar.Avatar {
                 case "lookright": return ExpressionKey.LookRight;
                 default:
                     // Try to find custom expression
-                    if (expressionController != null)
+                    if (vrm10Instance?.Vrm?.Expression?.Clips != null)
                     {
-                        foreach (var clip in expressionController.Clips)
+                        foreach (var clip in vrm10Instance.Vrm.Expression.Clips)
                         {
                             if (clip.Clip.name.Equals(expressionName, System.StringComparison.OrdinalIgnoreCase))
                             {
@@ -118,7 +118,7 @@ namespace AiAvatar.Avatar {
         {
             var expressions = new List<string>();
             
-            if (expressionController != null)
+            if (vrm10Instance?.Vrm?.Expression != null)
             {
                 // Add preset expressions
                 expressions.AddRange(new[] { "happy", "angry", "sad", "relaxed", "surprised", 
@@ -127,7 +127,7 @@ namespace AiAvatar.Avatar {
                                            "lookdown", "lookup", "lookleft", "lookright" });
                 
                 // Add custom expressions
-                foreach (var clip in expressionController.Clips)
+                foreach (var clip in vrm10Instance.Vrm.Expression.Clips)
                 {
                     if (!expressions.Contains(clip.Clip.name))
                     {

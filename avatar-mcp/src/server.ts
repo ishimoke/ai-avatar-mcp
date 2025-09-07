@@ -74,6 +74,8 @@ function handleMcpListTools(ws: WebSocket, msg: Json) {
 async function handleMcpCallTool(ws: WebSocket, msg: Json) {
   const { name, arguments: args } = msg.params;
   
+  console.log(`MCP tools/call: ${name}`, args, `ID: ${msg.id}`);
+  
   if (!unitySocket) {
     const response = {
       jsonrpc: '2.0',
@@ -193,8 +195,13 @@ wss.on('connection', (ws, req) => {
           let unityMsg: Json;
           try { unityMsg = JSON.parse(data.toString()); } catch { return; }
           
+          console.log('Unity message:', JSON.stringify(unityMsg));
+          
           if (unityMsg?.method === 'state_update') {
             broadcast(subscribers, unityMsg);
+            broadcast(mcpClients, unityMsg);
+          } else if (unityMsg?.jsonrpc === '2.0' && unityMsg?.id) {
+            // Forward JSON-RPC responses to MCP clients
             broadcast(mcpClients, unityMsg);
           }
         });

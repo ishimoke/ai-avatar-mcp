@@ -407,6 +407,22 @@ export class AvatarToolExecutor {
     const response = await this.sendUnityCommand('get_avatar_state', {});
     
     if (response.error) {
+      // If Unity is not connected or not responding, return default state
+      if (response.error.message === 'Request timeout') {
+        return {
+          success: true,
+          content: [{
+            type: 'text',
+            text: `Avatar State (Unity not connected):\n{
+  "avatar_id": "hero01",
+  "status": "offline",
+  "connection": "Unity client not connected or not responding",
+  "note": "Please start Unity Editor and play the scene to get real avatar state"
+}`
+          }]
+        };
+      }
+      
       return {
         success: false,
         error: response.error.message || 'Failed to get avatar state'
@@ -426,6 +442,16 @@ export class AvatarToolExecutor {
     const response = await this.sendUnityCommand('get_available_animations', {});
     
     if (response.error) {
+      if (response.error.message === 'Request timeout') {
+        return {
+          success: true,
+          content: [{
+            type: 'text',
+            text: `Available Animations (Unity not connected):\n- idle\n- walk\n- run\n- jump\n\nNote: Start Unity Editor and play the scene to get actual available animations`
+          }]
+        };
+      }
+      
       return {
         success: false,
         error: response.error.message || 'Failed to get available animations'
@@ -510,15 +536,20 @@ export class AvatarToolExecutor {
         params
       };
 
+      console.log(`[AvatarToolExecutor] Sending to Unity: ${JSON.stringify(message)}`);
+
       // Set up response handler with timeout
       const timeout = setTimeout(() => {
+        console.log(`[AvatarToolExecutor] Request timeout for id: ${id}`);
         resolve({ error: { message: 'Request timeout' } });
       }, 10000);
 
       const messageHandler = (data: Buffer) => {
         try {
           const response = JSON.parse(data.toString());
+          console.log(`[AvatarToolExecutor] Received from Unity: ${JSON.stringify(response)}`);
           if (response.id === id) {
+            console.log(`[AvatarToolExecutor] Response matched id: ${id}`);
             clearTimeout(timeout);
             this.unitySocket.off('message', messageHandler);
             resolve(response);
