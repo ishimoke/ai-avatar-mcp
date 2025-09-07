@@ -58,9 +58,8 @@ namespace AiAvatar.Avatar
                 var vrm10Instance = await Vrm10.LoadBytesAsync(
                     bytes,
                     canLoadVrm0X: true,
-                    controlRig: true,
+                    controlRigGenerationOption: ControlRigGenerationOption.Generate,
                     showMeshes: true,
-                    awaitCaller: new RuntimeOnlyAwaitCaller(),
                     ct: cancellationTokenSource.Token
                 );
                 
