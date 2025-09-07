@@ -3,7 +3,7 @@ using System.Text;
 using UnityEngine;
 using NativeWebSocket;                 
 using AiAvatar.Avatar;             
-using Avatar.Network.JsonRpc;    
+using UnityAvatar.Network.JsonRpc;    
 using AiAvatar.Utils;              
 
 namespace AiAvatar.Network
@@ -77,6 +77,7 @@ namespace AiAvatar.Network
         private void OnWsMessage(byte[] data)
         {
             var json = Encoding.UTF8.GetString(data);
+            Debug.Log($"[McpBridge] Received message: {json}");
 
             // Try RpcDispatcher first for basic commands
             if (RpcDispatcher.TryDispatch(
@@ -86,6 +87,7 @@ namespace AiAvatar.Network
                 onBlend: b => MainThreadQueue.Enqueue(() => blend?.Apply(b)),
                 out var ackId))
             {
+                Debug.Log($"[McpBridge] RpcDispatcher handled message, ackId: {ackId}");
                 // Send ACK for messages with ID
                 if (!string.IsNullOrEmpty(ackId))
                 {
@@ -94,6 +96,8 @@ namespace AiAvatar.Network
                 }
                 return;
             }
+            
+            Debug.Log($"[McpBridge] RpcDispatcher did not handle message, processing manually");
 
             // Handle new MCP commands
             var inc = JsonUtility.FromJson<RpcBase>(json);
@@ -102,6 +106,7 @@ namespace AiAvatar.Network
             switch (inc.method)
             {
                 case "get_avatar_state":
+                    Debug.Log($"[McpBridge] Processing get_avatar_state with id: {inc.id}");
                     ReplyState(inc.id);
                     break;
 
@@ -267,19 +272,16 @@ namespace AiAvatar.Network
         private async void SendSuccessResponse(string id, object result)
         {
             if (string.IsNullOrEmpty(id)) return;
-            var response = new { jsonrpc = "2.0", id, result };
-            await _ws.SendText(JsonUtility.ToJson(response));
+            var resultJson = JsonUtility.ToJson(result);
+            var response = $"{{\"jsonrpc\":\"2.0\",\"id\":\"{id}\",\"result\":{resultJson}}}";
+            await _ws.SendText(response);
         }
 
         private async void SendErrorResponse(string id, string message)
         {
             if (string.IsNullOrEmpty(id)) return;
-            var response = new { 
-                jsonrpc = "2.0", 
-                id, 
-                error = new { code = -32000, message } 
-            };
-            await _ws.SendText(JsonUtility.ToJson(response));
+            var response = $"{{\"jsonrpc\":\"2.0\",\"id\":\"{id}\",\"error\":{{\"code\":-32000,\"message\":\"{message}\"}}}}";
+            await _ws.SendText(response);
         }
 
         // ---- State Push & Reply
@@ -287,8 +289,10 @@ namespace AiAvatar.Network
         {
             if (string.IsNullOrEmpty(id)) return;
             var state = BuildStatePayload();
-            var resp = new { jsonrpc = "2.0", id, result = state };
-            await _ws.SendText(JsonUtility.ToJson(resp));
+            var stateJson = JsonUtility.ToJson(state);
+            var jsonResp = $"{{\"jsonrpc\":\"2.0\",\"id\":\"{id}\",\"result\":{stateJson}}}";
+            Debug.Log($"[McpBridge] Sending state reply: {jsonResp}");
+            await _ws.SendText(jsonResp);
         }
 
         private async void PushState()
@@ -298,56 +302,45 @@ namespace AiAvatar.Network
             await _ws.SendText(JsonUtility.ToJson(push));
         }
 
-        private object BuildStatePayload()
+        private AvatarStatePayload BuildStatePayload()
         {
-            var poseObj = new
-            {
-                position = new float[] { 
-                    avatarRoot ? avatarRoot.position.x : 0f, 
-                    avatarRoot ? avatarRoot.position.y : 0f, 
-                    avatarRoot ? avatarRoot.position.z : 0f 
-                },
-                rotation_q = new float[] { 
-                    avatarRoot ? avatarRoot.rotation.x : 0f, 
-                    avatarRoot ? avatarRoot.rotation.y : 0f, 
-                    avatarRoot ? avatarRoot.rotation.z : 0f, 
-                    avatarRoot ? avatarRoot.rotation.w : 1f 
-                }
-            };
-
-            var animInfo = new
-            {
-                state = GetCurrentStateName(0),
-                normalizedTime = GetCurrentNormalizedTime(0)
-            };
-
-            // Movement state
-            var movementInfo = new
-            {
-                isMoving = movement ? movement.IsMoving() : false,
-                currentPosition = movement ? new float[] { 
-                    movement.GetCurrentPosition().x,
-                    movement.GetCurrentPosition().y,
-                    movement.GetCurrentPosition().z
-                } : new float[3],
-                targetPosition = movement ? new float[] { 
-                    movement.GetTargetPosition().x,
-                    movement.GetTargetPosition().y,
-                    movement.GetTargetPosition().z
-                } : new float[3]
-            };
-
-            // Blendshape values (placeholder)
-            var blendObj = new System.Collections.Generic.Dictionary<string, float>();
-
-            return new
+            return new AvatarStatePayload
             {
                 avatar_id = avatarId,
                 tick = Time.frameCount,
-                pose = poseObj,
-                anim = animInfo,
-                movement = movementInfo,
-                blend = blendObj,
+                pose = new PoseState
+                {
+                    position = new float[] { 
+                        avatarRoot ? avatarRoot.position.x : 0f, 
+                        avatarRoot ? avatarRoot.position.y : 0f, 
+                        avatarRoot ? avatarRoot.position.z : 0f 
+                    },
+                    rotation_q = new float[] { 
+                        avatarRoot ? avatarRoot.rotation.x : 0f, 
+                        avatarRoot ? avatarRoot.rotation.y : 0f, 
+                        avatarRoot ? avatarRoot.rotation.z : 0f, 
+                        avatarRoot ? avatarRoot.rotation.w : 1f 
+                    }
+                },
+                anim = new AnimState
+                {
+                    state = GetCurrentStateName(0),
+                    normalizedTime = GetCurrentNormalizedTime(0)
+                },
+                movement = new MovementState
+                {
+                    isMoving = movement ? movement.IsMoving() : false,
+                    currentPosition = movement ? new float[] { 
+                        movement.GetCurrentPosition().x,
+                        movement.GetCurrentPosition().y,
+                        movement.GetCurrentPosition().z
+                    } : new float[3],
+                    targetPosition = movement ? new float[] { 
+                        movement.GetTargetPosition().x,
+                        movement.GetTargetPosition().y,
+                        movement.GetTargetPosition().z
+                    } : new float[3]
+                },
                 hasVrmLoaded = vrmLoader ? vrmLoader.HasAvatar() : false
             };
         }
@@ -372,6 +365,8 @@ namespace AiAvatar.Network
     {
         public string id;
         public string method;
+        public string jsonrpc;
+        public object @params;
     }
 
     [System.Serializable]
@@ -389,5 +384,38 @@ namespace AiAvatar.Network
         public string method;
         public float[] position;
         public string movementType;
+    }
+
+    [System.Serializable]
+    public class AvatarStatePayload
+    {
+        public string avatar_id;
+        public int tick;
+        public PoseState pose;
+        public AnimState anim;
+        public MovementState movement;
+        public bool hasVrmLoaded;
+    }
+
+    [System.Serializable]
+    public class PoseState
+    {
+        public float[] position;
+        public float[] rotation_q;
+    }
+
+    [System.Serializable]
+    public class AnimState
+    {
+        public string state;
+        public float normalizedTime;
+    }
+
+    [System.Serializable]
+    public class MovementState
+    {
+        public bool isMoving;
+        public float[] currentPosition;
+        public float[] targetPosition;
     }
 }
