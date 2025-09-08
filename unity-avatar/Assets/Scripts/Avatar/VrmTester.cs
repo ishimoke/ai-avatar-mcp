@@ -27,7 +27,7 @@ namespace AiAvatar.Testing
                 vrmLoader = GetComponent<VrmLoader>();
                 
             if (vrmLoader == null)
-                vrmLoader = FindObjectOfType<VrmLoader>();
+                vrmLoader = FindFirstObjectByType<VrmLoader>();
         }
         
         private void Start()
@@ -44,7 +44,18 @@ namespace AiAvatar.Testing
             yield return null;
             
             Debug.Log($"[VrmTester] Auto-loading default VRM: {defaultVrmFile}");
-            await vrmLoader.LoadVrmFromStreamingAssetsAsync(defaultVrmFile);
+            StartCoroutine(LoadVrmCoroutine(defaultVrmFile));
+        }
+        
+        private IEnumerator LoadVrmCoroutine(string fileName)
+        {
+            var loadTask = vrmLoader.LoadVrmFromStreamingAssetsAsync(fileName);
+            yield return new WaitUntil(() => loadTask.IsCompleted);
+            
+            if (loadTask.Exception != null)
+            {
+                Debug.LogError($"[VrmTester] Failed to load VRM: {loadTask.Exception.GetBaseException().Message}");
+            }
         }
         
         private void Update()
@@ -65,20 +76,20 @@ namespace AiAvatar.Testing
             }
         }
         
-        private async void LoadNextVrm()
+        private void LoadNextVrm()
         {
             currentVrmIndex = (currentVrmIndex + 1) % availableVrmFiles.Length;
             var fileName = availableVrmFiles[currentVrmIndex];
             Debug.Log($"[VrmTester] Loading next VRM: {fileName}");
-            await vrmLoader.LoadVrmFromStreamingAssetsAsync(fileName);
+            StartCoroutine(LoadVrmCoroutine(fileName));
         }
         
-        private async void LoadPreviousVrm()
+        private void LoadPreviousVrm()
         {
             currentVrmIndex = (currentVrmIndex - 1 + availableVrmFiles.Length) % availableVrmFiles.Length;
             var fileName = availableVrmFiles[currentVrmIndex];
             Debug.Log($"[VrmTester] Loading previous VRM: {fileName}");
-            await vrmLoader.LoadVrmFromStreamingAssetsAsync(fileName);
+            StartCoroutine(LoadVrmCoroutine(fileName));
         }
         
         private void UnloadVrm()
