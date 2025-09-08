@@ -89,10 +89,17 @@ namespace AiAvatar.Network
             {
                 Debug.Log($"[McpBridge] RpcDispatcher handled message, ackId: {ackId}");
                 // Send ACK for messages with ID
-                if (!string.IsNullOrEmpty(ackId))
+                if (!string.IsNullOrEmpty(ackId) && _ws?.State == WebSocketState.Open)
                 {
-                    var ack = $"{{\"jsonrpc\":\"2.0\",\"method\":\"ack\",\"params\":{{\"id\":\"{ackId}\",\"ok\":true}}}}";
-                    _ws.SendText(ack);
+                    try
+                    {
+                        var ack = $"{{\"jsonrpc\":\"2.0\",\"method\":\"ack\",\"params\":{{\"id\":\"{ackId}\",\"ok\":true}}}}";
+                        _ws.SendText(ack);
+                    }
+                    catch (System.Exception ex)
+                    {
+                        Debug.LogWarning($"[McpBridge] Failed to send ACK: {ex.Message}");
+                    }
                 }
                 return;
             }
@@ -112,10 +119,17 @@ namespace AiAvatar.Network
 
                 case "subscribe_state":
                     // State push is automatic, just send ACK
-                    if (!string.IsNullOrEmpty(inc.id))
+                    if (!string.IsNullOrEmpty(inc.id) && _ws?.State == WebSocketState.Open)
                     {
-                        var ack = $"{{\"jsonrpc\":\"2.0\",\"method\":\"ack\",\"params\":{{\"id\":\"{inc.id}\",\"ok\":true}}}}";
-                        _ws.SendText(ack);
+                        try
+                        {
+                            var ack = $"{{\"jsonrpc\":\"2.0\",\"method\":\"ack\",\"params\":{{\"id\":\"{inc.id}\",\"ok\":true}}}}";
+                            _ws.SendText(ack);
+                        }
+                        catch (System.Exception ex)
+                        {
+                            Debug.LogWarning($"[McpBridge] Failed to send subscribe ACK: {ex.Message}");
+                        }
                     }
                     break;
 
@@ -125,7 +139,7 @@ namespace AiAvatar.Network
                     break;
 
                 case "move_to":
-                    HandleMoveTo(inc);
+                    HandleMoveTo(inc, json);
                     break;
 
                 case "stop_movement":
@@ -143,10 +157,17 @@ namespace AiAvatar.Network
                 default:
                     Debug.Log($"[McpBridge] Unknown method: {inc.method}");
                     // Send error response for unhandled commands
-                    if (!string.IsNullOrEmpty(inc.id))
+                    if (!string.IsNullOrEmpty(inc.id) && _ws?.State == WebSocketState.Open)
                     {
-                        var error = $"{{\"jsonrpc\":\"2.0\",\"id\":\"{inc.id}\",\"error\":{{\"code\":-32601,\"message\":\"Method not found: {inc.method}\"}}}}";
-                        _ws.SendText(error);
+                        try
+                        {
+                            var error = $"{{\"jsonrpc\":\"2.0\",\"id\":\"{inc.id}\",\"error\":{{\"code\":-32601,\"message\":\"Method not found: {inc.method}\"}}}}";
+                            _ws.SendText(error);
+                        }
+                        catch (System.Exception ex)
+                        {
+                            Debug.LogWarning($"[McpBridge] Failed to send error for unknown method: {ex.Message}");
+                        }
                     }
                     break;
             }
@@ -163,8 +184,10 @@ namespace AiAvatar.Network
 
             try
             {
-                var param = JsonUtility.FromJson<LoadVrmPayload>(JsonUtility.ToJson(msg));
-                if (string.IsNullOrEmpty(param.filePath))
+                // Parse the params object directly  
+                var paramsJson = JsonUtility.ToJson(msg.@params);
+                var param = JsonUtility.FromJson<LoadVrmPayload>(paramsJson);
+                if (string.IsNullOrEmpty(param?.filePath))
                 {
                     SendErrorResponse(msg.id, "filePath is required");
                     return;
@@ -186,7 +209,7 @@ namespace AiAvatar.Network
             }
         }
 
-        private void HandleMoveTo(RpcBase msg)
+        private void HandleMoveTo(RpcBase msg, string json)
         {
             if (movement == null)
             {
@@ -196,35 +219,43 @@ namespace AiAvatar.Network
 
             try
             {
-                var param = JsonUtility.FromJson<MoveToPayload>(JsonUtility.ToJson(msg));
-                if (param.position == null || param.position.Length < 3)
+                Debug.Log($"[McpBridge] Processing move_to with raw JSON: {json}");
+                Debug.Log($"[McpBridge] Parsed msg.@params: {JsonUtility.ToJson(msg.@params)}");
+                
+                // Try to parse position from original JSON since params might be empty
+                if (json.Contains("\"position\""))
                 {
-                    SendErrorResponse(msg.id, "Invalid position array");
-                    return;
-                }
-
-                Vector3 targetPos = new Vector3(param.position[0], param.position[1], param.position[2]);
-                MovementController.MovementType moveType = MovementController.MovementType.Walk;
-
-                if (!string.IsNullOrEmpty(param.movementType))
-                {
-                    switch (param.movementType.ToLower())
+                    // Extract position manually from JSON
+                    var positionMatch = System.Text.RegularExpressions.Regex.Match(json, @"""position"":\s*\[([^\]]+)\]");
+                    if (positionMatch.Success)
                     {
-                        case "run":
-                            moveType = MovementController.MovementType.Run;
-                            break;
-                        case "teleport":
-                            moveType = MovementController.MovementType.Teleport;
-                            break;
+                        var positionStr = positionMatch.Groups[1].Value;
+                        var positionParts = positionStr.Split(',');
+                        if (positionParts.Length >= 3)
+                        {
+                            if (float.TryParse(positionParts[0].Trim(), out float x) &&
+                                float.TryParse(positionParts[1].Trim(), out float y) &&
+                                float.TryParse(positionParts[2].Trim(), out float z))
+                            {
+                                Vector3 targetPos = new Vector3(x, y, z);
+                                Debug.Log($"[McpBridge] Parsed position manually: {targetPos}");
+                                
+                                MovementController.MovementType moveType = MovementController.MovementType.Walk;
+                                if (json.Contains("\"run\"")) moveType = MovementController.MovementType.Run;
+                                
+                                movement.MoveTo(targetPos, moveType);
+                                SendSuccessResponse(msg.id, new { 
+                                    started = true, 
+                                    target = new float[] { x, y, z },
+                                    type = moveType.ToString().ToLower()
+                                });
+                                return;
+                            }
+                        }
                     }
                 }
-
-                movement.MoveTo(targetPos, moveType);
-                SendSuccessResponse(msg.id, new { 
-                    started = true, 
-                    target = param.position,
-                    type = moveType.ToString().ToLower()
-                });
+                
+                SendErrorResponse(msg.id, "Could not parse position from message");
             }
             catch (System.Exception e)
             {
@@ -279,27 +310,52 @@ namespace AiAvatar.Network
 
         private async void SendErrorResponse(string id, string message)
         {
-            if (string.IsNullOrEmpty(id)) return;
-            var response = $"{{\"jsonrpc\":\"2.0\",\"id\":\"{id}\",\"error\":{{\"code\":-32000,\"message\":\"{message}\"}}}}";
-            await _ws.SendText(response);
+            if (string.IsNullOrEmpty(id) || _ws?.State != WebSocketState.Open) return;
+            
+            try
+            {
+                var response = $"{{\"jsonrpc\":\"2.0\",\"id\":\"{id}\",\"error\":{{\"code\":-32000,\"message\":\"{message}\"}}}}";
+                await _ws.SendText(response);
+            }
+            catch (System.Exception ex)
+            {
+                Debug.LogWarning($"[McpBridge] Failed to send error response: {ex.Message}");
+            }
         }
 
         // ---- State Push & Reply
         private async void ReplyState(string id)
         {
-            if (string.IsNullOrEmpty(id)) return;
-            var state = BuildStatePayload();
-            var stateJson = JsonUtility.ToJson(state);
-            var jsonResp = $"{{\"jsonrpc\":\"2.0\",\"id\":\"{id}\",\"result\":{stateJson}}}";
-            Debug.Log($"[McpBridge] Sending state reply: {jsonResp}");
-            await _ws.SendText(jsonResp);
+            if (string.IsNullOrEmpty(id) || _ws?.State != WebSocketState.Open) return;
+            
+            try
+            {
+                var state = BuildStatePayload();
+                var stateJson = JsonUtility.ToJson(state);
+                var jsonResp = $"{{\"jsonrpc\":\"2.0\",\"id\":\"{id}\",\"result\":{stateJson}}}";
+                Debug.Log($"[McpBridge] Sending state reply: {jsonResp}");
+                await _ws.SendText(jsonResp);
+            }
+            catch (System.Exception ex)
+            {
+                Debug.LogWarning($"[McpBridge] Failed to send state reply: {ex.Message}");
+            }
         }
 
         private async void PushState()
         {
-            var state = BuildStatePayload();
-            var push = new { jsonrpc = "2.0", method = "state_update", @params = state };
-            await _ws.SendText(JsonUtility.ToJson(push));
+            if (_ws?.State != WebSocketState.Open) return;
+            
+            try
+            {
+                var state = BuildStatePayload();
+                var push = new { jsonrpc = "2.0", method = "state_update", @params = state };
+                await _ws.SendText(JsonUtility.ToJson(push));
+            }
+            catch (System.Exception ex)
+            {
+                Debug.LogWarning($"[McpBridge] Failed to push state: {ex.Message}");
+            }
         }
 
         private AvatarStatePayload BuildStatePayload()

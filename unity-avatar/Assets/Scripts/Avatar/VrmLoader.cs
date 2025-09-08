@@ -10,7 +10,7 @@ namespace AiAvatar.Avatar
     public class VrmLoader : MonoBehaviour
     {
         [Header("VRM Settings")]
-        public string defaultVrmPath = "StreamingAssets/Models/";
+        public string defaultVrmPath = "Models/";
         
         [Header("Runtime References")]
         public Transform avatarParent;
