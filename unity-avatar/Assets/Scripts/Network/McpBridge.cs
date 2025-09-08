@@ -219,41 +219,43 @@ namespace AiAvatar.Network
 
             try
             {
-                Debug.Log($"[McpBridge] Processing move_to with raw message: {JsonUtility.ToJson(msg)}");
+                Debug.Log($"[McpBridge] Processing move_to with raw JSON: {json}");
+                Debug.Log($"[McpBridge] Parsed msg.@params: {JsonUtility.ToJson(msg.@params)}");
                 
-                // Parse the params object directly
-                var paramsJson = JsonUtility.ToJson(msg.@params);
-                Debug.Log($"[McpBridge] Params JSON: {paramsJson}");
-                
-                var param = JsonUtility.FromJson<MoveToPayload>(paramsJson);
-                if (param?.position == null || param.position.Length < 3)
+                // Try to parse position from original JSON since params might be empty
+                if (json.Contains("\"position\""))
                 {
-                    SendErrorResponse(msg.id, "Invalid position array");
-                    return;
-                }
-
-                Vector3 targetPos = new Vector3(param.position[0], param.position[1], param.position[2]);
-                MovementController.MovementType moveType = MovementController.MovementType.Walk;
-
-                if (!string.IsNullOrEmpty(param.movementType))
-                {
-                    switch (param.movementType.ToLower())
+                    // Extract position manually from JSON
+                    var positionMatch = System.Text.RegularExpressions.Regex.Match(json, @"""position"":\s*\[([^\]]+)\]");
+                    if (positionMatch.Success)
                     {
-                        case "run":
-                            moveType = MovementController.MovementType.Run;
-                            break;
-                        case "teleport":
-                            moveType = MovementController.MovementType.Teleport;
-                            break;
+                        var positionStr = positionMatch.Groups[1].Value;
+                        var positionParts = positionStr.Split(',');
+                        if (positionParts.Length >= 3)
+                        {
+                            if (float.TryParse(positionParts[0].Trim(), out float x) &&
+                                float.TryParse(positionParts[1].Trim(), out float y) &&
+                                float.TryParse(positionParts[2].Trim(), out float z))
+                            {
+                                Vector3 targetPos = new Vector3(x, y, z);
+                                Debug.Log($"[McpBridge] Parsed position manually: {targetPos}");
+                                
+                                MovementController.MovementType moveType = MovementController.MovementType.Walk;
+                                if (json.Contains("\"run\"")) moveType = MovementController.MovementType.Run;
+                                
+                                movement.MoveTo(targetPos, moveType);
+                                SendSuccessResponse(msg.id, new { 
+                                    started = true, 
+                                    target = new float[] { x, y, z },
+                                    type = moveType.ToString().ToLower()
+                                });
+                                return;
+                            }
+                        }
                     }
                 }
-
-                movement.MoveTo(targetPos, moveType);
-                SendSuccessResponse(msg.id, new { 
-                    started = true, 
-                    target = param.position,
-                    type = moveType.ToString().ToLower()
-                });
+                
+                SendErrorResponse(msg.id, "Could not parse position from message");
             }
             catch (System.Exception e)
             {
