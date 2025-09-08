@@ -94,13 +94,13 @@ class McpClient {
       this.pendingRequests.set(id, { resolve, reject });
       this.ws.send(JSON.stringify(request));
       
-      // Timeout after 10 seconds
+      // Timeout after 15 seconds
       setTimeout(() => {
         if (this.pendingRequests.has(id)) {
           this.pendingRequests.delete(id);
           reject(new Error('Request timeout'));
         }
-      }, 10000);
+      }, 15000);
     });
   }
 
