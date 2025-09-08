@@ -184,8 +184,10 @@ namespace AiAvatar.Network
 
             try
             {
-                var param = JsonUtility.FromJson<LoadVrmPayload>(JsonUtility.ToJson(msg));
-                if (string.IsNullOrEmpty(param.filePath))
+                // Parse the params object directly  
+                var paramsJson = JsonUtility.ToJson(msg.@params);
+                var param = JsonUtility.FromJson<LoadVrmPayload>(paramsJson);
+                if (string.IsNullOrEmpty(param?.filePath))
                 {
                     SendErrorResponse(msg.id, "filePath is required");
                     return;
@@ -217,8 +219,14 @@ namespace AiAvatar.Network
 
             try
             {
-                var param = JsonUtility.FromJson<MoveToPayload>(JsonUtility.ToJson(msg));
-                if (param.position == null || param.position.Length < 3)
+                Debug.Log($"[McpBridge] Processing move_to with raw message: {JsonUtility.ToJson(msg)}");
+                
+                // Parse the params object directly
+                var paramsJson = JsonUtility.ToJson(msg.@params);
+                Debug.Log($"[McpBridge] Params JSON: {paramsJson}");
+                
+                var param = JsonUtility.FromJson<MoveToPayload>(paramsJson);
+                if (param?.position == null || param.position.Length < 3)
                 {
                     SendErrorResponse(msg.id, "Invalid position array");
                     return;
