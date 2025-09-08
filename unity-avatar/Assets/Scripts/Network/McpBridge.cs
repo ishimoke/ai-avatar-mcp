@@ -139,7 +139,7 @@ namespace AiAvatar.Network
                     break;
 
                 case "move_to":
-                    HandleMoveTo(inc);
+                    HandleMoveTo(inc, json);
                     break;
 
                 case "stop_movement":
@@ -209,7 +209,7 @@ namespace AiAvatar.Network
             }
         }
 
-        private void HandleMoveTo(RpcBase msg)
+        private void HandleMoveTo(RpcBase msg, string json)
         {
             if (movement == null)
             {
