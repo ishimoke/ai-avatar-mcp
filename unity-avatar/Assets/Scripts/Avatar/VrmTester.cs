@@ -1,5 +1,6 @@
 using System.Collections;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using AiAvatar.Avatar;
 
 namespace AiAvatar.Testing
@@ -62,15 +63,15 @@ namespace AiAvatar.Testing
         {
             if (vrmLoader == null || availableVrmFiles.Length == 0) return;
             
-            if (Input.GetKeyDown(nextVrmKey))
+            if (Keyboard.current[Key.N].wasPressedThisFrame)
             {
                 LoadNextVrm();
             }
-            else if (Input.GetKeyDown(previousVrmKey))
+            else if (Keyboard.current[Key.P].wasPressedThisFrame)
             {
                 LoadPreviousVrm();
             }
-            else if (Input.GetKeyDown(unloadKey))
+            else if (Keyboard.current[Key.U].wasPressedThisFrame)
             {
                 UnloadVrm();
             }
