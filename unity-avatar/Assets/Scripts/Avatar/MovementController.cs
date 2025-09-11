@@ -114,17 +114,23 @@ namespace AiAvatar.Avatar
                 avatarTransform.rotation = targetRotation;
             }
             
-            // Start appropriate animation
-            string animationName = currentMovementType == MovementType.Run ? runAnimationName : walkAnimationName;
-            if (animationController != null && animationController.HasClip(animationName))
+            // Start walking animation via Animator parameter
+            if (avatarAnimator != null)
             {
-                var animPayload = new AnimPayload
-                {
-                    clip = animationName,
-                    layer = 0,
-                    crossfade_ms = 200
-                };
-                animationController.Play(animPayload);
+                avatarAnimator.SetBool("IsWalking", true);
+                var stateInfo = avatarAnimator.GetCurrentAnimatorStateInfo(0);
+                Debug.Log($"Set IsWalking = true");
+                Debug.Log($"Current state hash: {stateInfo.shortNameHash}");
+                Debug.Log($"Current state name (if possible): {stateInfo.ToString()}");
+                Debug.Log($"IsWalking parameter value: {avatarAnimator.GetBool("IsWalking")}");
+                Debug.Log($"Animator Controller: {avatarAnimator.runtimeAnimatorController?.name ?? "NULL"}");
+                
+                // 1秒後にステート変化を確認
+                StartCoroutine(CheckStateAfterDelay());
+            }
+            else
+            {
+                Debug.LogWarning("avatarAnimator is null!");
             }
             
             isMoving = true;
@@ -166,16 +172,11 @@ namespace AiAvatar.Avatar
             isMoving = false;
             avatarTransform.position = targetPosition;
             
-            // Return to idle animation
-            if (animationController != null && animationController.HasClip(idleAnimationName))
+            // Return to idle animation via Animator parameter
+            if (avatarAnimator != null)
             {
-                var animPayload = new AnimPayload
-                {
-                    clip = idleAnimationName,
-                    layer = 0,
-                    crossfade_ms = 300
-                };
-                animationController.Play(animPayload);
+                avatarAnimator.SetBool("IsWalking", false);
+                Debug.Log("Set IsWalking = false");
             }
             
             Debug.Log($"Movement completed. Arrived at {targetPosition}");
@@ -188,16 +189,11 @@ namespace AiAvatar.Avatar
             {
                 isMoving = false;
                 
-                // Return to idle
-                if (animationController != null && animationController.HasClip(idleAnimationName))
+                // Return to idle via Animator parameter
+                if (avatarAnimator != null)
                 {
-                    var animPayload = new AnimPayload
-                    {
-                        clip = idleAnimationName,
-                        layer = 0,
-                        crossfade_ms = 200
-                    };
-                    animationController.Play(animPayload);
+                    avatarAnimator.SetBool("IsWalking", false);
+                    Debug.Log("Set IsWalking = false (stopped)");
                 }
                 
                 Debug.Log("Movement stopped");
@@ -223,6 +219,17 @@ namespace AiAvatar.Avatar
         {
             if (avatarTransform == null) return 0f;
             return Vector3.Distance(avatarTransform.position, targetPosition);
+        }
+        
+        private IEnumerator CheckStateAfterDelay()
+        {
+            yield return new WaitForSeconds(1f);
+            if (avatarAnimator != null)
+            {
+                var stateInfo = avatarAnimator.GetCurrentAnimatorStateInfo(0);
+                Debug.Log($"After 1 second - State hash: {stateInfo.shortNameHash}");
+                Debug.Log($"After 1 second - IsWalking value: {avatarAnimator.GetBool("IsWalking")}");
+            }
         }
     }
 }

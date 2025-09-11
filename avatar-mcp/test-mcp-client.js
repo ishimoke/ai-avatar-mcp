@@ -145,6 +145,7 @@ async function runTests() {
     await client.callTool('avatar_get_available_animations');
     
     // Test 3: Try movement command (will fail without Unity)
+    console.log('\n🚶 Testing walking animation...');
     await client.callTool('avatar_walk_to', {
       x: 5.0,
       y: 0.0,
@@ -152,12 +153,16 @@ async function runTests() {
       speed: 'walk'
     });
     
+    // Wait for walking to complete
+    console.log('\n⏳ Waiting for walking animation to complete...');
+    await new Promise(resolve => setTimeout(resolve, 8000));
+    
     // Test 4: Play waving animation (requires Unity + VRM loaded)
     console.log('\n👋 Testing waving animation...');
     await client.callTool('avatar_play_waving');
     
-    // Wait a bit
-    await new Promise(resolve => setTimeout(resolve, 3000));
+    // Wait to see waving animation
+    await new Promise(resolve => setTimeout(resolve, 4000));
     
     // Test 5: Stop waving animation
     console.log('\n🛑 Stopping waving animation...');
