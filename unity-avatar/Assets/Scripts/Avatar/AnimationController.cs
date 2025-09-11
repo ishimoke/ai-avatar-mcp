@@ -7,6 +7,7 @@ namespace AiAvatar.Avatar {
     public class AnimationController : MonoBehaviour {
         [SerializeField] Animator animator;
         [SerializeField] VrmLoader vrmLoader;
+        [SerializeField] RuntimeAnimatorController animatorController;
         
         private Dictionary<string, AnimationClip> availableClips = new Dictionary<string, AnimationClip>();
         
@@ -28,7 +29,36 @@ namespace AiAvatar.Avatar {
         
         private void OnAvatarLoaded(GameObject avatarGameObject)
         {
+            Debug.Log($"[AnimationController] OnAvatarLoaded called for: {avatarGameObject.name}");
+            
             animator = avatarGameObject.GetComponent<Animator>();
+            
+            if (animator == null)
+            {
+                animator = avatarGameObject.AddComponent<Animator>();
+                Debug.Log("[AnimationController] Added Animator component to VRM avatar");
+            }
+            else
+            {
+                Debug.Log("[AnimationController] Found existing Animator component");
+            }
+            
+            Debug.Log($"[AnimationController] animatorController assigned: {(animatorController != null ? animatorController.name : "NULL")}");
+            
+            if (animatorController != null && animator.runtimeAnimatorController != animatorController)
+            {
+                animator.runtimeAnimatorController = animatorController;
+                Debug.Log($"[AnimationController] Attached AnimatorController to VRM avatar: {animatorController.name}");
+            }
+            else if (animatorController == null)
+            {
+                Debug.LogWarning("[AnimationController] AnimatorController is not assigned in AnimationController");
+            }
+            else
+            {
+                Debug.Log("[AnimationController] AnimatorController already assigned");
+            }
+            
             CacheAvailableClips();
         }
         
@@ -81,11 +111,30 @@ namespace AiAvatar.Avatar {
             return new List<string>(availableClips.Keys);
         }
         
+        public void PlayWaving()
+        {
+            if (animator != null)
+            {
+                animator.SetBool("PlayWaving", true);
+                Debug.Log("Starting waving animation");
+            }
+        }
+        
+        public void StopWaving()
+        {
+            if (animator != null)
+            {
+                animator.SetBool("PlayWaving", false);
+                Debug.Log("Stopping waving animation");
+            }
+        }
+        
         public void StopAnimation(int layer = 0)
         {
             if (animator != null)
             {
                 animator.Play("Idle", layer);
+                animator.SetBool("PlayWaving", false);
             }
         }
         

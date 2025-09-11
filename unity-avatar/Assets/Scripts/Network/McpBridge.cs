@@ -154,6 +154,14 @@ namespace AiAvatar.Network
                     HandleGetAvailableExpressions(inc);
                     break;
 
+                case "play_waving":
+                    HandlePlayWaving(inc);
+                    break;
+
+                case "stop_waving":
+                    HandleStopWaving(inc);
+                    break;
+
                 default:
                     Debug.Log($"[McpBridge] Unknown method: {inc.method}");
                     // Send error response for unhandled commands
@@ -297,6 +305,30 @@ namespace AiAvatar.Network
 
             var expressions = blend.GetAvailableExpressions();
             SendSuccessResponse(msg.id, new { expressions });
+        }
+
+        private void HandlePlayWaving(RpcBase msg)
+        {
+            if (anim == null)
+            {
+                SendErrorResponse(msg.id, "AnimationController not found");
+                return;
+            }
+
+            MainThreadQueue.Enqueue(() => anim.PlayWaving());
+            SendSuccessResponse(msg.id, new { playing = "waving" });
+        }
+
+        private void HandleStopWaving(RpcBase msg)
+        {
+            if (anim == null)
+            {
+                SendErrorResponse(msg.id, "AnimationController not found");
+                return;
+            }
+
+            MainThreadQueue.Enqueue(() => anim.StopWaving());
+            SendSuccessResponse(msg.id, new { stopped = "waving" });
         }
 
         // ---- Response Helpers

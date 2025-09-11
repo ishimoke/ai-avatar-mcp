@@ -192,6 +192,22 @@ export const AVATAR_TOOLS: McpTool[] = [
         }
       }
     }
+  },
+  {
+    name: 'avatar_play_waving',
+    description: 'Play waving animation (greeting gesture)',
+    inputSchema: {
+      type: 'object',
+      properties: {}
+    }
+  },
+  {
+    name: 'avatar_stop_waving',
+    description: 'Stop waving animation',
+    inputSchema: {
+      type: 'object',
+      properties: {}
+    }
   }
 ];
 
@@ -247,6 +263,12 @@ export class AvatarToolExecutor {
         
         case 'avatar_stop_animation':
           return await this.stopAnimation(args.layer || 0);
+        
+        case 'avatar_play_waving':
+          return await this.playWaving();
+        
+        case 'avatar_stop_waving':
+          return await this.stopWaving();
         
         default:
           return {
@@ -522,6 +544,44 @@ export class AvatarToolExecutor {
       content: [{
         type: 'text',
         text: `Animation stopped on layer ${layer}`
+      }]
+    };
+  }
+
+  private async playWaving(): Promise<ToolExecutionResult> {
+    const response = await this.sendUnityCommand('play_waving', {});
+    
+    if (response.error) {
+      return {
+        success: false,
+        error: response.error.message || 'Failed to start waving animation'
+      };
+    }
+
+    return {
+      success: true,
+      content: [{
+        type: 'text',
+        text: 'Waving animation started 👋'
+      }]
+    };
+  }
+
+  private async stopWaving(): Promise<ToolExecutionResult> {
+    const response = await this.sendUnityCommand('stop_waving', {});
+    
+    if (response.error) {
+      return {
+        success: false,
+        error: response.error.message || 'Failed to stop waving animation'
+      };
+    }
+
+    return {
+      success: true,
+      content: [{
+        type: 'text',
+        text: 'Waving animation stopped'
       }]
     };
   }
