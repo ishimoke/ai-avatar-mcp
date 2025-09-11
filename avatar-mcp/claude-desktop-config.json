@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "avatar-control": {
+      "command": "node",
+      "args": ["D:/workAI/AI_avatar/ai-avatar-2025/avatar-mcp/dist/mcpServer.js"],
+      "cwd": "D:/workAI/AI_avatar/ai-avatar-2025/avatar-mcp"
+    }
+  }
+}
