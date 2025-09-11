@@ -152,6 +152,17 @@ async function runTests() {
       speed: 'walk'
     });
     
+    // Test 4: Play waving animation (requires Unity + VRM loaded)
+    console.log('\n👋 Testing waving animation...');
+    await client.callTool('avatar_play_waving');
+    
+    // Wait a bit
+    await new Promise(resolve => setTimeout(resolve, 3000));
+    
+    // Test 5: Stop waving animation
+    console.log('\n🛑 Stopping waving animation...');
+    await client.callTool('avatar_stop_waving');
+    
     console.log('\n🎯 Test completed! Check Unity connection for full functionality.');
     
   } catch (error) {
