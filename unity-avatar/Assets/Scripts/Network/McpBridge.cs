@@ -103,7 +103,7 @@ namespace AiAvatar.Network
                 }
                 return;
             }
-            
+
             Debug.Log($"[McpBridge] RpcDispatcher did not handle message, processing manually");
 
             // Handle new MCP commands
@@ -135,7 +135,7 @@ namespace AiAvatar.Network
 
                 // New MCP commands
                 case "load_vrm":
-                    HandleLoadVrm(inc);
+                    HandleLoadVrm(inc, json);
                     break;
 
                 case "move_to":
@@ -182,7 +182,7 @@ namespace AiAvatar.Network
         }
 
         // ---- New Command Handlers
-        private async void HandleLoadVrm(RpcBase msg)
+        private async void HandleLoadVrm(RpcBase msg, string json)
         {
             if (vrmLoader == null)
             {
@@ -192,27 +192,56 @@ namespace AiAvatar.Network
 
             try
             {
-                // Parse the params object directly  
-                var paramsJson = JsonUtility.ToJson(msg.@params);
-                var param = JsonUtility.FromJson<LoadVrmPayload>(paramsJson);
-                if (string.IsNullOrEmpty(param?.filePath))
+                Debug.Log($"[McpBridge] Processing load_vrm with raw JSON: {json}");
+
+                // Use regex to extract filePath value from the original JSON
+                var filePathMatch = System.Text.RegularExpressions.Regex.Match(json, @"""filePath""\s*:\s*""([^""]+)""");
+                if (!filePathMatch.Success)
                 {
-                    SendErrorResponse(msg.id, "filePath is required");
+                    SendErrorResponse(msg.id, "filePath not found in params");
                     return;
                 }
 
-                var result = await vrmLoader.LoadVrmAsync(param.filePath);
-                if (result != null)
+                var filePath = filePathMatch.Groups[1].Value;
+                Debug.Log($"[McpBridge] Extracted filePath: '{filePath}'");
+
+                if (string.IsNullOrEmpty(filePath))
                 {
-                    SendSuccessResponse(msg.id, new { loaded = true, path = param.filePath });
+                    SendErrorResponse(msg.id, "filePath is empty");
+                    return;
+                }
+
+                Debug.Log($"[McpBridge] Loading VRM with filePath: {filePath}");
+
+                GameObject result;
+                // Check if filePath is a relative filename (no path separators) or absolute path
+                if (filePath.IndexOfAny(new char[] { '/', '\\' }) == -1)
+                {
+                    // This is a filename only (like "Rabbit.vrm"), use StreamingAssets loader
+                    Debug.Log($"[McpBridge] Using StreamingAssets loader for filename: {filePath}");
+                    result = await vrmLoader.LoadVrmFromStreamingAssetsAsync(filePath);
                 }
                 else
                 {
+                    // This is a full path, use direct loader
+                    Debug.Log($"[McpBridge] Using direct loader for path: {filePath}");
+                    result = await vrmLoader.LoadVrmAsync(filePath);
+                }
+
+                if (result != null)
+                {
+                    Debug.Log($"[McpBridge] VRM loaded successfully: {result.name}");
+                    SendSuccessResponse(msg.id, new { loaded = true, path = filePath, avatarName = result.name });
+                }
+                else
+                {
+                    Debug.LogError($"[McpBridge] Failed to load VRM from: {filePath}");
                     SendErrorResponse(msg.id, "Failed to load VRM");
                 }
             }
             catch (System.Exception e)
             {
+                Debug.LogError($"[McpBridge] VRM load error: {e.Message}");
                 SendErrorResponse(msg.id, $"VRM load error: {e.Message}");
             }
         }
@@ -460,8 +489,6 @@ namespace AiAvatar.Network
     [System.Serializable]
     internal class LoadVrmPayload
     {
-        public string id;
-        public string method;
         public string filePath;
     }
 
