@@ -11,7 +11,7 @@ interface McpRequest {
 
 interface McpResponse {
   jsonrpc: '2.0';
-  id?: string | number;
+  id?: string | number | null;
   result?: any;
   error?: {
     code: number;
@@ -89,7 +89,7 @@ class McpAvatarServer {
       id: this.messageId++,
       method: 'initialize',
       params: {
-        protocolVersion: '2024-11-05',
+        protocolVersion: '2025-06-18',
         capabilities: {},
         clientInfo: {
           name: 'claude-desktop-mcp-bridge',
@@ -102,24 +102,30 @@ class McpAvatarServer {
   }
 
   private async handleRequest(requestLine: string) {
+    console.error(`📥 Raw input: ${requestLine}`);
     try {
       const request: McpRequest = JSON.parse(requestLine);
-      
+
       console.error(`📨 MCP Request: ${request.method}`, request.params || '');
 
       switch (request.method) {
         case 'initialize':
           this.handleInitialize(request);
           break;
-        
+
+        case 'notifications/initialized':
+          // Notification - no response needed
+          console.error('📋 Received initialization notification');
+          break;
+
         case 'tools/list':
           this.handleListTools(request);
           break;
-        
+
         case 'tools/call':
           await this.handleCallTool(request);
           break;
-        
+
         default:
           this.sendResponse({
             jsonrpc: '2.0',
@@ -132,8 +138,10 @@ class McpAvatarServer {
       }
     } catch (error) {
       console.error('❌ Request parsing error:', error);
+      console.error('❌ Failed to parse:', requestLine);
       this.sendResponse({
         jsonrpc: '2.0',
+        id: null,
         error: {
           code: -32700,
           message: 'Parse error'
@@ -147,7 +155,7 @@ class McpAvatarServer {
       jsonrpc: '2.0',
       id: request.id,
       result: {
-        protocolVersion: '2024-11-05',
+        protocolVersion: '2025-06-18',
         capabilities: {
           tools: {}
         },
