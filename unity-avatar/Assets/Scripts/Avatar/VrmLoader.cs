@@ -78,17 +78,35 @@ namespace AiAvatar.Avatar
                     return null;
                 }
                 
-                // Clean up previous avatar
+                // Save current avatar state before cleaning up
+                Vector3 savedPosition = Vector3.zero;
+                Quaternion savedRotation = Quaternion.identity;
+                bool preserveState = false;
+
                 if (currentAvatar != null)
                 {
+                    savedPosition = currentAvatar.transform.localPosition;
+                    savedRotation = currentAvatar.transform.localRotation;
+                    preserveState = true;
                     DestroyImmediate(currentAvatar);
                 }
-                
+
                 // Setup new avatar
                 var avatarGameObject = vrm10Instance.gameObject;
                 avatarGameObject.transform.SetParent(avatarParent, false);
-                avatarGameObject.transform.localPosition = Vector3.zero;
-                avatarGameObject.transform.localRotation = Quaternion.identity;
+
+                // Preserve position and rotation if there was a previous avatar
+                if (preserveState)
+                {
+                    avatarGameObject.transform.localPosition = savedPosition;
+                    avatarGameObject.transform.localRotation = savedRotation;
+                    Debug.Log($"VRM position and rotation preserved: pos={savedPosition}, rot={savedRotation}");
+                }
+                else
+                {
+                    avatarGameObject.transform.localPosition = Vector3.zero;
+                    avatarGameObject.transform.localRotation = Quaternion.identity;
+                }
                 
                 currentAvatar = avatarGameObject;
                 
