@@ -52,7 +52,7 @@ class McpAvatarServer {
       this.wsClient = new WebSocket(wsUrl, 'dev-token');
       
       this.wsClient.on('open', async () => {
-        console.error('✅ Connected to WebSocket server');
+        console.error('Connected to WebSocket server');
         
         // Initialize MCP connection with WebSocket server
         await this.initializeWebSocketConnection();
@@ -64,19 +64,19 @@ class McpAvatarServer {
       });
 
       this.wsClient.on('error', (error) => {
-        console.error('❌ WebSocket error:', error);
+        console.error('WebSocket error:', error);
         this.isConnected = false;
       });
 
       this.wsClient.on('close', () => {
-        console.error('❌ WebSocket connection closed');
+        console.error('WebSocket connection closed');
         this.isConnected = false;
         // Try to reconnect after 5 seconds
         setTimeout(() => this.connectToWebSocketServer(), 5000);
       });
 
     } catch (error) {
-      console.error('❌ Failed to connect to WebSocket server:', error);
+      console.error('Failed to connect to WebSocket server:', error);
       this.isConnected = false;
     }
   }
@@ -102,11 +102,11 @@ class McpAvatarServer {
   }
 
   private async handleRequest(requestLine: string) {
-    console.error(`📥 Raw input: ${requestLine}`);
+    console.error(`Raw input: ${requestLine}`);
     try {
       const request: McpRequest = JSON.parse(requestLine);
 
-      console.error(`📨 MCP Request: ${request.method}`, request.params || '');
+      console.error(`MCP Request: ${request.method}`, request.params || '');
 
       switch (request.method) {
         case 'initialize':
@@ -115,7 +115,7 @@ class McpAvatarServer {
 
         case 'notifications/initialized':
           // Notification - no response needed
-          console.error('📋 Received initialization notification');
+          console.error('Received initialization notification');
           break;
 
         case 'tools/list':
@@ -137,8 +137,8 @@ class McpAvatarServer {
           });
       }
     } catch (error) {
-      console.error('❌ Request parsing error:', error);
-      console.error('❌ Failed to parse:', requestLine);
+      console.error('Request parsing error:', error);
+      console.error('Failed to parse:', requestLine);
       this.sendResponse({
         jsonrpc: '2.0',
         id: null,
@@ -184,7 +184,7 @@ class McpAvatarServer {
   private async handleCallTool(request: McpRequest) {
     const { name, arguments: args } = request.params;
     
-    console.error(`🚀 Tool call: ${name}`, args);
+    console.error(`Tool call: ${name}`, args);
 
     if (!this.isConnected || !this.wsClient) {
       this.sendResponse({
@@ -228,7 +228,7 @@ class McpAvatarServer {
   }
 
   private handleWebSocketMessage(message: any) {
-    console.error('📡 WebSocket message:', JSON.stringify(message));
+    console.error('WebSocket message:', JSON.stringify(message));
     
     // If this is a response to a tool call, forward it to Claude Desktop
     if (message.id && this.pendingRequests.has(message.id)) {
@@ -238,18 +238,18 @@ class McpAvatarServer {
       this.sendResponse(message);
     } else if (message.method === 'state_update') {
       // State updates can be logged but not forwarded to Claude Desktop
-      console.error('📊 Avatar state update received');
+      console.error('Avatar state update received');
     }
   }
 
   private sendResponse(response: McpResponse) {
     const responseText = JSON.stringify(response);
-    console.error(`📤 MCP Response: ${responseText}`);
+    console.error(`MCP Response: ${responseText}`);
     process.stdout.write(responseText + '\n');
   }
 
   private cleanup() {
-    console.error('🔄 Cleaning up MCP server...');
+    console.error('Cleaning up MCP server...');
     if (this.wsClient) {
       this.wsClient.close();
     }
@@ -258,8 +258,8 @@ class McpAvatarServer {
 }
 
 // Start the MCP server
-console.error('🚀 Starting MCP Avatar Server for Claude Desktop...');
-console.error('📡 Will connect to WebSocket server at ws://localhost:8080/mcp');
-console.error('💡 Make sure to start the WebSocket server with: npm run dev');
+console.error('Starting MCP Avatar Server for Claude Desktop...');
+console.error('Will connect to WebSocket server at ws://localhost:8080/mcp');
+console.error('Make sure to start the WebSocket server with: npm run dev');
 
 new McpAvatarServer();

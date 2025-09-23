@@ -562,7 +562,7 @@ export class AvatarToolExecutor {
       success: true,
       content: [{
         type: 'text',
-        text: 'Waving animation started 👋'
+        text: 'Waving animation started'
       }]
     };
   }

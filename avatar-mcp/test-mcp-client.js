@@ -14,7 +14,7 @@ class McpClient {
       this.ws = new WebSocket(this.url, 'dev-token');
       
       this.ws.on('open', async () => {
-        console.log('✅ Connected to MCP server');
+        console.log('Connected to MCP server');
         
         // Initialize MCP connection
         await this.initialize();
@@ -27,7 +27,7 @@ class McpClient {
 
       this.ws.on('error', reject);
       this.ws.on('close', () => {
-        console.log('❌ Disconnected from MCP server');
+        console.log('Disconnected from MCP server');
       });
     });
   }
@@ -47,7 +47,7 @@ class McpClient {
       }
     });
     
-    console.log('🔧 MCP initialized:', response.result);
+    console.log('MCP initialized:', response.result);
   }
 
   async listTools() {
@@ -57,7 +57,7 @@ class McpClient {
       method: 'tools/list'
     });
     
-    console.log('🛠️  Available tools:');
+    console.log('Available tools:');
     response.result.tools.forEach(tool => {
       console.log(`  - ${tool.name}: ${tool.description}`);
     });
@@ -66,7 +66,7 @@ class McpClient {
   }
 
   async callTool(name, args = {}) {
-    console.log(`🚀 Calling tool: ${name}`, args);
+    console.log(`Calling tool: ${name}`, args);
     
     const response = await this.sendRequest({
       jsonrpc: '2.0',
@@ -79,11 +79,11 @@ class McpClient {
     });
     
     if (response.error) {
-      console.error(`❌ Tool error:`, response.error);
+      console.error(`Tool error:`, response.error);
       return null;
     }
     
-    console.log(`✅ Tool result:`, response.result);
+    console.log(`Tool result:`, response.result);
     return response.result;
   }
 
@@ -105,17 +105,17 @@ class McpClient {
   }
 
   handleMessage(message) {
-    console.log('📨 Received message:', JSON.stringify(message));
+    console.log('Received message:', JSON.stringify(message));
     
     if (message.id && this.pendingRequests.has(message.id)) {
-      console.log('✅ Resolving pending request:', message.id);
+      console.log('Resolving pending request:', message.id);
       const { resolve } = this.pendingRequests.get(message.id);
       this.pendingRequests.delete(message.id);
       resolve(message);
     } else if (message.method === 'state_update') {
-      console.log('📡 State update:', message.params);
+      console.log('State update:', message.params);
     } else {
-      console.log('❓ Unhandled message:', message);
+      console.log('Unhandled message:', message);
     }
   }
 
@@ -136,7 +136,7 @@ async function runTests() {
     // List available tools
     await client.listTools();
     
-    console.log('\n🧪 Starting avatar tool tests...\n');
+    console.log('\nStarting avatar tool tests...\n');
     
     // Test 1: Get avatar state (should work even without Unity)
     await client.callTool('avatar_get_state');
@@ -145,7 +145,7 @@ async function runTests() {
     await client.callTool('avatar_get_available_animations');
     
     // Test 3: Try movement command (will fail without Unity)
-    console.log('\n🚶 Testing walking animation...');
+    console.log('\nTesting walking animation...');
     await client.callTool('avatar_walk_to', {
       x: 5.0,
       y: 0.0,
@@ -154,24 +154,24 @@ async function runTests() {
     });
     
     // Wait for walking to complete
-    console.log('\n⏳ Waiting for walking animation to complete...');
+    console.log('\nWaiting for walking animation to complete...');
     await new Promise(resolve => setTimeout(resolve, 8000));
     
     // Test 4: Play waving animation (requires Unity + VRM loaded)
-    console.log('\n👋 Testing waving animation...');
+    console.log('\nTesting waving animation...');
     await client.callTool('avatar_play_waving');
     
     // Wait to see waving animation
     await new Promise(resolve => setTimeout(resolve, 4000));
     
     // Test 5: Stop waving animation
-    console.log('\n🛑 Stopping waving animation...');
+    console.log('\nStopping waving animation...');
     await client.callTool('avatar_stop_waving');
     
-    console.log('\n🎯 Test completed! Check Unity connection for full functionality.');
+    console.log('\nTest completed! Check Unity connection for full functionality.');
     
   } catch (error) {
-    console.error('❌ Test failed:', error.message);
+    console.error('Test failed:', error.message);
   } finally {
     client.close();
     process.exit(0);
