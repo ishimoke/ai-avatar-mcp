@@ -17,13 +17,13 @@ const server = http.createServer((req, res) => {
 
 const wss = new WebSocketServer({ server, path: WS_PATH });
 
-/** Unity クライアントは 1 台想定 */
+/** Assuming one Unity client */
 let unitySocket: WebSocket | null = null;
 
-/** MCP クライアント */
+/** MCP clients */
 const mcpClients = new Set<WebSocket>();
 
-/** state 購読者（非MCP クライアント等） */
+/** State subscribers (non-MCP clients, etc.) */
 const subscribers = new Set<WebSocket>();
 
 function send(ws: WebSocket | null, msg: Json) {

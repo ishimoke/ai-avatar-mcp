@@ -125,7 +125,7 @@ namespace AiAvatar.Avatar
                 Debug.Log($"IsWalking parameter value: {avatarAnimator.GetBool("IsWalking")}");
                 Debug.Log($"Animator Controller: {avatarAnimator.runtimeAnimatorController?.name ?? "NULL"}");
                 
-                // 1秒後にステート変化を確認
+                // Check state change after 1 second
                 StartCoroutine(CheckStateAfterDelay());
             }
             else

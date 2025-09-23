@@ -18,7 +18,7 @@ function sendToolCall(name, params) {
             }
         };
 
-        console.log(`\n🔄 Calling tool: ${name}`, params);
+        console.log(`\nCalling tool: ${name}`, params);
 
         pendingRequests.set(id.toString(), { resolve, reject });
         setTimeout(() => {
@@ -33,49 +33,49 @@ function sendToolCall(name, params) {
 }
 
 async function runTest() {
-    console.log('🧪 Testing VRM State Preservation...\n');
+    console.log('Testing VRM State Preservation...\n');
 
     try {
         // 1. Get initial state
-        console.log('📍 Step 1: Get initial avatar state');
+        console.log('Step 1: Get initial avatar state');
         const initialState = await sendToolCall('avatar_get_state', {});
-        console.log('✅ Initial state:', JSON.stringify(initialState, null, 2));
+        console.log('Initial state:', JSON.stringify(initialState, null, 2));
 
         // 2. Move avatar to a specific position
-        console.log('\n📍 Step 2: Move avatar to position (3, 0, 2)');
+        console.log('\nStep 2: Move avatar to position (3, 0, 2)');
         await sendToolCall('avatar_teleport_to', { x: 3, y: 0, z: 2 });
 
         // Wait a moment
         await new Promise(resolve => setTimeout(resolve, 1000));
 
         // 3. Get state after movement
-        console.log('\n📍 Step 3: Get state after movement');
+        console.log('\nStep 3: Get state after movement');
         const stateAfterMove = await sendToolCall('avatar_get_state', {});
-        console.log('✅ State after move:', JSON.stringify(stateAfterMove, null, 2));
+        console.log('State after move:', JSON.stringify(stateAfterMove, null, 2));
 
         // 4. Load VRM model - should preserve position
-        console.log('\n📍 Step 4: Load VRM (should preserve position)');
+        console.log('\nStep 4: Load VRM (should preserve position)');
         await sendToolCall('avatar_load_vrm', { filePath: 'in3D-Kenya.vrm' });
 
         // Wait for VRM to load
         await new Promise(resolve => setTimeout(resolve, 3000));
 
         // 5. Check final state
-        console.log('\n📍 Step 5: Get state after VRM loading');
+        console.log('\nStep 5: Get state after VRM loading');
         const finalState = await sendToolCall('avatar_get_state', {});
-        console.log('✅ Final state:', JSON.stringify(finalState, null, 2));
+        console.log('Final state:', JSON.stringify(finalState, null, 2));
 
-        console.log('\n🎉 Test completed!');
+        console.log('\nTest completed!');
 
     } catch (error) {
-        console.error('\n❌ Test failed:', error.message);
+        console.error('\nTest failed:', error.message);
     }
 
     ws.close();
 }
 
 ws.on('open', async () => {
-    console.log('✅ Connected to MCP server');
+    console.log('Connected to MCP server');
 
     // Initialize MCP
     try {
@@ -103,7 +103,7 @@ ws.on('open', async () => {
             ws.send(JSON.stringify(message));
         });
 
-        console.log('🔧 MCP initialized');
+        console.log('MCP initialized');
 
         // Get available tools
         await new Promise((resolve, reject) => {
@@ -126,13 +126,13 @@ ws.on('open', async () => {
             ws.send(JSON.stringify(message));
         });
 
-        console.log('🛠️ Tools loaded');
+        console.log('Tools loaded');
 
         // Run the test
         await runTest();
 
     } catch (error) {
-        console.error('❌ Initialization failed:', error);
+        console.error('Initialization failed:', error);
         ws.close();
     }
 });
@@ -157,10 +157,10 @@ ws.on('message', (data) => {
 });
 
 ws.on('error', (error) => {
-    console.error('❌ WebSocket error:', error);
+    console.error('WebSocket error:', error);
 });
 
 ws.on('close', () => {
-    console.log('🔌 Disconnected from MCP server');
+    console.log('Disconnected from MCP server');
     process.exit();
 });
