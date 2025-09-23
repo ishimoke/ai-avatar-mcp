@@ -9,6 +9,25 @@ export interface McpTool {
 // Avatar control tool definitions
 export const AVATAR_TOOLS: McpTool[] = [
   {
+    name: 'avatar_list_available_vrms',
+    description: 'List available VRM model files in StreamingAssets/Models directory',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        includeSubdirectories: {
+          type: 'boolean',
+          default: true,
+          description: 'Search in subdirectories as well'
+        },
+        showFileInfo: {
+          type: 'boolean',
+          default: false,
+          description: 'Include file size and modification date'
+        }
+      }
+    }
+  },
+  {
     name: 'avatar_load_vrm',
     description: 'Load a VRM model file into the avatar system',
     inputSchema: {
@@ -231,6 +250,9 @@ export class AvatarToolExecutor {
 
     try {
       switch (toolName) {
+        case 'avatar_list_available_vrms':
+          return await this.listAvailableVrms(args);
+
         case 'avatar_load_vrm':
           return await this.loadVrm(args.filePath);
         
@@ -582,6 +604,58 @@ export class AvatarToolExecutor {
       content: [{
         type: 'text',
         text: 'Waving animation stopped'
+      }]
+    };
+  }
+
+  private async listAvailableVrms(args: any): Promise<ToolExecutionResult> {
+    const response = await this.sendUnityCommand('list_available_vrms', {
+      includeSubdirectories: args.includeSubdirectories !== false,
+      showFileInfo: args.showFileInfo === true
+    });
+
+    if (response.error) {
+      if (response.error.message === 'Request timeout') {
+        return {
+          success: true,
+          content: [{
+            type: 'text',
+            text: `Available VRM Models (Unity not connected):\nNote: Start Unity Editor and play the scene to scan actual VRM files in StreamingAssets/Models/`
+          }]
+        };
+      }
+
+      return {
+        success: false,
+        error: response.error.message || 'Failed to list available VRM models'
+      };
+    }
+
+    const vrmFiles = response.result?.vrmFiles || [];
+    if (vrmFiles.length === 0) {
+      return {
+        success: true,
+        content: [{
+          type: 'text',
+          text: 'No VRM files found in StreamingAssets/Models/ directory'
+        }]
+      };
+    }
+
+    let output = 'Available VRM Models:\n';
+    vrmFiles.forEach((file: any) => {
+      if (args.showFileInfo && file.size && file.lastModified) {
+        output += `- ${file.path} (${file.size}, ${file.lastModified})\n`;
+      } else {
+        output += `- ${file.path}\n`;
+      }
+    });
+
+    return {
+      success: true,
+      content: [{
+        type: 'text',
+        text: output.trim()
       }]
     };
   }

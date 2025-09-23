@@ -143,7 +143,12 @@ async function runTests() {
     
     // Test 2: Try to get available animations (will fail without Unity)
     await client.callTool('avatar_get_available_animations');
-    
+
+    // Test 2.5: Test new VRM listing tool
+    console.log('\nTesting VRM listing tool...');
+    await client.callTool('avatar_list_available_vrms');
+    await client.callTool('avatar_list_available_vrms', { showFileInfo: true });
+
     // Test 3: Try movement command (will fail without Unity)
     console.log('\nTesting walking animation...');
     await client.callTool('avatar_walk_to', {

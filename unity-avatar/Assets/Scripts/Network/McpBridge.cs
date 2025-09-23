@@ -162,6 +162,10 @@ namespace AiAvatar.Network
                     HandleStopWaving(inc);
                     break;
 
+                case "list_available_vrms":
+                    HandleListAvailableVrms(inc);
+                    break;
+
                 default:
                     Debug.Log($"[McpBridge] Unknown method: {inc.method}");
                     // Send error response for unhandled commands
@@ -360,6 +364,64 @@ namespace AiAvatar.Network
             SendSuccessResponse(msg.id, new { stopped = "waving" });
         }
 
+        private void HandleListAvailableVrms(RpcBase msg)
+        {
+            try
+            {
+                var streamingAssetsPath = System.IO.Path.Combine(Application.streamingAssetsPath, "Models");
+
+                if (!System.IO.Directory.Exists(streamingAssetsPath))
+                {
+                    Debug.LogWarning($"[McpBridge] StreamingAssets/Models directory not found: {streamingAssetsPath}");
+                    SendSuccessResponse(msg.id, new VrmListResponse { vrmFiles = new VrmFileInfo[0] });
+                    return;
+                }
+
+                var vrmFiles = new System.Collections.Generic.List<VrmFileInfo>();
+
+                // Get all .vrm files in the Models directory and subdirectories
+                var vrmFilePaths = System.IO.Directory.GetFiles(streamingAssetsPath, "*.vrm", System.IO.SearchOption.AllDirectories);
+
+                foreach (var fullPath in vrmFilePaths)
+                {
+                    // Get relative path from StreamingAssets/Models/
+                    var relativePath = System.IO.Path.GetRelativePath(streamingAssetsPath, fullPath);
+                    // Normalize path separators for cross-platform compatibility
+                    relativePath = relativePath.Replace('\\', '/');
+
+                    var fileInfo = new System.IO.FileInfo(fullPath);
+                    var fileEntry = new VrmFileInfo
+                    {
+                        path = relativePath,
+                        size = FormatFileSize(fileInfo.Length),
+                        lastModified = fileInfo.LastWriteTime.ToString("yyyy-MM-dd HH:mm:ss")
+                    };
+                    vrmFiles.Add(fileEntry);
+                }
+
+                var responseData = new VrmListResponse { vrmFiles = vrmFiles.ToArray() };
+                SendSuccessResponse(msg.id, responseData);
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogError($"[McpBridge] Error listing VRM files: {e.Message}");
+                SendErrorResponse(msg.id, $"Error listing VRM files: {e.Message}");
+            }
+        }
+
+        private string FormatFileSize(long bytes)
+        {
+            string[] sizes = { "B", "KB", "MB", "GB" };
+            double len = bytes;
+            int order = 0;
+            while (len >= 1024 && order < sizes.Length - 1)
+            {
+                order++;
+                len = len / 1024;
+            }
+            return $"{len:0.##} {sizes[order]}";
+        }
+
         // ---- Response Helpers
         private async void SendSuccessResponse(string id, object result)
         {
@@ -532,5 +594,19 @@ namespace AiAvatar.Network
         public bool isMoving;
         public float[] currentPosition;
         public float[] targetPosition;
+    }
+
+    [System.Serializable]
+    public class VrmFileInfo
+    {
+        public string path;
+        public string size;
+        public string lastModified;
+    }
+
+    [System.Serializable]
+    public class VrmListResponse
+    {
+        public VrmFileInfo[] vrmFiles;
     }
 }
