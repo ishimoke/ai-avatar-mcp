@@ -1,0 +1,192 @@
+# AI Avatar 2025
+
+[English README](README.md)
+
+AI アシスタント（Claude Desktop など）がカスタム MCP（Model Control Protocol）実装を通じて Unity ベースの 3D アバターをリアルタイム制御できるシステムです。
+
+## 機能
+
+- **リアルタイムアバター制御**: AI アシスタントから Unity アバターを直接制御
+- **VRM モデルサポート**: VRM アバターモデルの読み込みと管理
+- **アニメーションシステム**: アニメーション再生、動作制御、表情制御
+- **ライブ状態同期**: 15Hz でのリアルタイムアバター状態更新
+- **Claude Desktop 連携**: シームレスな AI 統合のためのネイティブ MCP ツール
+
+## システム構成
+
+```
+AI クライアント (Claude Desktop) ←→ MCP サーバー (Node.js) ←→ Unity アバター
+```
+
+### コンポーネント
+
+1. **avatar-mcp**: Node.js/TypeScript WebSocket サーバー
+   - MCP プロトコル実装
+   - AI クライアントと Unity 間のブリッジ
+   - リアルタイムメッセージルーティング
+
+2. **unity-avatar**: Unity 3D アプリケーション
+   - アバターレンダリングと制御
+   - VRM モデル読み込み
+   - アニメーションとポーズ管理
+
+## クイックスタート
+
+### 前提条件
+
+- Node.js 18+
+- Unity 2022.3+
+- Claude Desktop（AI 統合用）
+
+### インストール
+
+1. **リポジトリのクローン**
+   ```bash
+   git clone https://github.com/ishimoke/ai-avatar-2025.git
+   cd ai-avatar-2025
+   ```
+
+2. **MCP サーバーの起動**
+   ```bash
+   cd avatar-mcp
+   npm install
+   npm run dev
+   ```
+
+3. **Unity の起動**
+   - Unity Editor で `unity-avatar` プロジェクトを開く
+   - シーン `Assets/Scenes/SampleScene.unity` を再生
+   - Unity が自動的に MCP サーバーに接続
+
+4. **Claude Desktop の設定**（オプション）
+   - Claude Desktop に MCP サーバー設定を追加
+   - 会話内でアバター制御ツールを直接使用
+
+## 利用可能な MCP ツール
+
+### アバター管理
+- `avatar_list_available_vrms` - StreamingAssets/Models 内の VRM モデル一覧
+- `avatar_load_vrm` - 特定の VRM モデルを読み込み
+- `avatar_get_state` - 現在のアバター状態を取得
+
+### 動作・アニメーション
+- `avatar_walk_to` / `avatar_teleport_to` - アバターを指定位置に移動
+- `avatar_play_animation` - アニメーションクリップを再生
+- `avatar_stop_movement` / `avatar_stop_animation` - 動作を停止
+- `avatar_play_waving` / `avatar_stop_waving` - ジェスチャー制御
+
+### 表情
+- `avatar_set_expression` - 表情を制御
+- `avatar_get_available_expressions` - 利用可能な表情一覧
+
+### 情報取得
+- `avatar_get_available_animations` - アニメーションクリップ一覧
+
+## VRM モデルセットアップ
+
+VRM ファイルを `unity-avatar/Assets/StreamingAssets/Models/` に配置：
+
+```
+StreamingAssets/Models/
+├── character01.vrm
+├── character02.vrm
+└── subfolder/
+    └── special-avatar.vrm
+```
+
+`avatar_list_available_vrms` を使用して利用可能なモデルを確認できます。
+
+## 開発
+
+### MCP サーバー (avatar-mcp)
+```bash
+cd avatar-mcp
+npm run build     # TypeScript コンパイル
+npm run dev       # 自動リロード付き開発
+npm start         # 本番環境での起動
+npm run clean     # ビルド成果物のクリーンアップ
+```
+
+### Unity プロジェクト (unity-avatar)
+- Unity Editor 2022.3+ で開く
+- メインシーン: `Assets/Scenes/SampleScene.unity`
+- 主要スクリプト: `Assets/Scripts/`
+
+### 設定
+
+**MCP サーバー:**
+- ポート: 8080
+- WebSocket エンドポイント: `/mcp`
+- 認証: `dev-token`（`MCP_TOKEN` で設定可能）
+
+**Unity:**
+- 自動的に `ws://localhost:8080/mcp` に接続
+- `McpBridge` コンポーネントで設定可能
+
+## メッセージプロトコル
+
+WebSocket 上の JSON-RPC 2.0 を使用した通信：
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": "request-id",
+  "method": "avatar_load_vrm",
+  "params": {
+    "filePath": "character01.vrm"
+  }
+}
+```
+
+## 使用例
+
+### VRM モデルの読み込み
+```javascript
+// Claude Desktop MCP 経由
+avatar_load_vrm({ filePath: "Rabbit.vrm" })
+
+// 直接 WebSocket
+{
+  "method": "load_vrm",
+  "params": { "filePath": "Rabbit.vrm" }
+}
+```
+
+### アバターの移動
+```javascript
+// 歩行で移動
+avatar_walk_to({ x: 5, y: 0, z: 3, speed: "walk" })
+
+// 瞬間移動
+avatar_teleport_to({ x: 10, y: 0, z: 5 })
+```
+
+## トラブルシューティング
+
+**接続の問題:**
+- MCP サーバーがポート 8080 で実行されていることを確認
+- WebSocket 接続ログを Unity Console で確認
+- `dev-token` 認証を確認
+
+**VRM 読み込み:**
+- VRM ファイルを `StreamingAssets/Models/` に配置
+- ファイルパスでは前方スラッシュを使用
+- 読み込みエラーを Unity Console で確認
+
+**パフォーマンス:**
+- 状態更新はデフォルトで 15Hz で実行
+- Unity `McpBridge` コンポーネントの `statePushHz` で調整可能
+
+## コントリビュート
+
+1. リポジトリをフォーク
+2. フィーチャーブランチを作成（`git checkout -b feature/amazing-feature`）
+3. 変更をコミット（`git commit -m 'Add amazing feature'`）
+4. ブランチにプッシュ（`git push origin feature/amazing-feature`）
+5. プルリクエストを作成
+
+## 謝辞
+
+- [VRM コンソーシアム](https://vrm.dev/) による VRM 形式仕様
+- [UniVRM](https://github.com/vrm-c/UniVRM) による Unity VRM サポート
+- [Anthropic](https://www.anthropic.com) による Claude Desktop と MCP プロトコル
