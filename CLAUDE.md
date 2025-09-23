@@ -84,8 +84,11 @@ The system uses JSON-RPC 2.0 over WebSockets:
 
 ### Avatar Control Commands (AI Client → Unity)
 - `set_pose`: Update avatar position/rotation
-- `play_animation`: Trigger animation playback  
+- `play_animation`: Trigger animation playback
 - `set_blendshape`: Control facial expressions
+- `load_vrm`: Load VRM model from StreamingAssets/Models directory
+- `move_to`: Move avatar to specified position with walking/running animation
+- `stop_movement`: Stop current avatar movement
 
 ### State Updates (Unity → AI Clients)
 - `state_update`: Periodic avatar state broadcast including pose, animation, and blendshape data
@@ -93,3 +96,6 @@ The system uses JSON-RPC 2.0 over WebSockets:
 ### Management Commands
 - `get_avatar_state`: Request current avatar state
 - `subscribe_state`: Subscribe to state updates
+- `list_available_vrms`: List available VRM model files in StreamingAssets/Models directory
+- `get_available_animations`: Get list of available animation clips
+- `get_available_expressions`: Get list of available expressions and blendshapes

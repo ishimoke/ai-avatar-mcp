@@ -1,0 +1,192 @@
+# AI Avatar 2025
+
+[日本語版 README](README.ja.md)
+
+A real-time AI-controlled avatar system that enables AI assistants (like Claude Desktop) to control Unity-based 3D avatars through a custom MCP (Model Control Protocol) implementation.
+
+## Features
+
+- **Real-time Avatar Control**: Direct control of Unity avatars from AI assistants
+- **VRM Model Support**: Load and manage VRM avatar models
+- **Animation System**: Play animations, control movements, and facial expressions
+- **Live State Synchronization**: Real-time avatar state updates at 15Hz
+- **Claude Desktop Integration**: Native MCP tools for seamless AI interaction
+
+## System Architecture
+
+```
+AI Client (Claude Desktop) ←→ MCP Server (Node.js) ←→ Unity Avatar
+```
+
+### Components
+
+1. **avatar-mcp**: Node.js/TypeScript WebSocket server
+   - MCP protocol implementation
+   - Bridge between AI clients and Unity
+   - Real-time message routing
+
+2. **unity-avatar**: Unity 3D application
+   - Avatar rendering and control
+   - VRM model loading
+   - Animation and pose management
+
+## Quick Start
+
+### Prerequisites
+
+- Node.js 18+
+- Unity 2022.3+
+- Claude Desktop (for AI integration)
+
+### Installation
+
+1. **Clone the repository**
+   ```bash
+   git clone https://github.com/ishimoke/ai-avatar-2025.git
+   cd ai-avatar-2025
+   ```
+
+2. **Start the MCP server**
+   ```bash
+   cd avatar-mcp
+   npm install
+   npm run dev
+   ```
+
+3. **Launch Unity**
+   - Open `unity-avatar` project in Unity Editor
+   - Play the scene `Assets/Scenes/SampleScene.unity`
+   - Unity will auto-connect to the MCP server
+
+4. **Configure Claude Desktop** (Optional)
+   - Add MCP server configuration to Claude Desktop
+   - Use avatar control tools directly in conversations
+
+## Available MCP Tools
+
+### Avatar Management
+- `avatar_list_available_vrms` - List VRM models in StreamingAssets/Models
+- `avatar_load_vrm` - Load specific VRM model
+- `avatar_get_state` - Get current avatar state
+
+### Movement & Animation
+- `avatar_walk_to` / `avatar_teleport_to` - Move avatar to position
+- `avatar_play_animation` - Play animation clips
+- `avatar_stop_movement` / `avatar_stop_animation` - Stop actions
+- `avatar_play_waving` / `avatar_stop_waving` - Gesture controls
+
+### Expressions
+- `avatar_set_expression` - Control facial expressions
+- `avatar_get_available_expressions` - List available expressions
+
+### Information
+- `avatar_get_available_animations` - List animation clips
+
+## VRM Model Setup
+
+Place VRM files in `unity-avatar/Assets/StreamingAssets/Models/`:
+
+```
+StreamingAssets/Models/
+├── character01.vrm
+├── character02.vrm
+└── subfolder/
+    └── special-avatar.vrm
+```
+
+Use `avatar_list_available_vrms` to discover available models.
+
+## Development
+
+### MCP Server (avatar-mcp)
+```bash
+cd avatar-mcp
+npm run build     # Compile TypeScript
+npm run dev       # Development with auto-reload
+npm start         # Production start
+npm run clean     # Clean build artifacts
+```
+
+### Unity Project (unity-avatar)
+- Open in Unity Editor 2022.3+
+- Main scene: `Assets/Scenes/SampleScene.unity`
+- Key scripts in `Assets/Scripts/`
+
+### Configuration
+
+**MCP Server:**
+- Port: 8080
+- WebSocket endpoint: `/mcp`
+- Authentication: `dev-token` (configurable via `MCP_TOKEN`)
+
+**Unity:**
+- Auto-connects to `ws://localhost:8080/mcp`
+- Configurable in `McpBridge` component
+
+## Message Protocol
+
+The system uses JSON-RPC 2.0 over WebSockets for communication:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": "request-id",
+  "method": "avatar_load_vrm",
+  "params": {
+    "filePath": "character01.vrm"
+  }
+}
+```
+
+## Examples
+
+### Loading a VRM Model
+```javascript
+// Through Claude Desktop MCP
+avatar_load_vrm({ filePath: "Rabbit.vrm" })
+
+// Direct WebSocket
+{
+  "method": "load_vrm",
+  "params": { "filePath": "Rabbit.vrm" }
+}
+```
+
+### Moving Avatar
+```javascript
+// Walk to position
+avatar_walk_to({ x: 5, y: 0, z: 3, speed: "walk" })
+
+// Teleport instantly
+avatar_teleport_to({ x: 10, y: 0, z: 5 })
+```
+
+## Troubleshooting
+
+**Connection Issues:**
+- Ensure MCP server is running on port 8080
+- Check Unity Console for WebSocket connection logs
+- Verify `dev-token` authentication
+
+**VRM Loading:**
+- Place VRM files in `StreamingAssets/Models/`
+- Use forward slashes in file paths
+- Check Unity Console for loading errors
+
+**Performance:**
+- State updates run at 15Hz by default
+- Adjust `statePushHz` in Unity `McpBridge` component
+
+## Contributing
+
+1. Fork the repository
+2. Create feature branch (`git checkout -b feature/amazing-feature`)
+3. Commit changes (`git commit -m 'Add amazing feature'`)
+4. Push to branch (`git push origin feature/amazing-feature`)
+5. Open Pull Request
+
+## Acknowledgments
+
+- [VRM Consortium](https://vrm.dev/) for VRM format specification
+- [UniVRM](https://github.com/vrm-c/UniVRM) for Unity VRM support
+- [Anthropic](https://www.anthropic.com) for Claude Desktop and MCP protocol
