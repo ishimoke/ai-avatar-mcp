@@ -71,6 +71,7 @@ AI Client (Claude Desktop) ←→ MCP Server (Node.js) ←→ Unity Avatar
 
 ### Movement & Animation
 - `avatar_walk_to` / `avatar_teleport_to` - Move avatar to position
+- `avatar_set_rotation` - Set avatar rotation using degree angles
 - `avatar_play_animation` - Play animation clips
 - `avatar_stop_movement` / `avatar_stop_animation` - Stop actions
 - `avatar_play_waving` / `avatar_stop_waving` - Gesture controls
@@ -159,6 +160,18 @@ avatar_walk_to({ x: 5, y: 0, z: 3, speed: "walk" })
 
 // Teleport instantly
 avatar_teleport_to({ x: 10, y: 0, z: 5 })
+```
+
+### Rotating Avatar
+```javascript
+// Turn to face East (90 degrees)
+avatar_set_rotation({ yaw: 90 })
+
+// Face South with slight upward tilt
+avatar_set_rotation({ yaw: 180, pitch: 15 })
+
+// Complete rotation control
+avatar_set_rotation({ yaw: 45, pitch: -10, roll: 5 })
 ```
 
 ## Troubleshooting
