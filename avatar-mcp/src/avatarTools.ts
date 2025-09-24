@@ -118,6 +118,34 @@ export const AVATAR_TOOLS: McpTool[] = [
     }
   },
   {
+    name: 'avatar_set_rotation',
+    description: 'Set avatar rotation using simple degree angles',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        yaw: {
+          type: 'number',
+          description: 'Horizontal rotation in degrees (0=North, 90=East, 180=South, 270=West)',
+          minimum: -180,
+          maximum: 180
+        },
+        pitch: {
+          type: 'number',
+          description: 'Vertical rotation in degrees (optional)',
+          minimum: -90,
+          maximum: 90
+        },
+        roll: {
+          type: 'number',
+          description: 'Roll rotation in degrees (optional)',
+          minimum: -180,
+          maximum: 180
+        }
+      },
+      required: ['yaw']
+    }
+  },
+  {
     name: 'avatar_play_animation',
     description: 'Play an animation clip on the avatar',
     inputSchema: {
@@ -264,6 +292,9 @@ export class AvatarToolExecutor {
         
         case 'avatar_set_pose':
           return await this.setPose(args);
+
+        case 'avatar_set_rotation':
+          return await this.setRotation(args);
         
         case 'avatar_play_animation':
           return await this.playAnimation(args);
@@ -393,6 +424,31 @@ export class AvatarToolExecutor {
       content: [{
         type: 'text',
         text: 'Avatar pose updated successfully'
+      }]
+    };
+  }
+
+  private async setRotation(args: any): Promise<ToolExecutionResult> {
+    const rotationData = {
+      yaw: args.yaw,
+      pitch: args.pitch || 0,
+      roll: args.roll || 0
+    };
+
+    const response = await this.sendUnityCommand('set_rotation', rotationData);
+
+    if (response.error) {
+      return {
+        success: false,
+        error: response.error.message || 'Failed to set rotation'
+      };
+    }
+
+    return {
+      success: true,
+      content: [{
+        type: 'text',
+        text: `Avatar rotation set to Yaw: ${rotationData.yaw}°, Pitch: ${rotationData.pitch}°, Roll: ${rotationData.roll}°`
       }]
     };
   }

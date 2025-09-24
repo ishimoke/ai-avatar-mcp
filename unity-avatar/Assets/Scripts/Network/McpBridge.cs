@@ -34,6 +34,18 @@ namespace AiAvatar.Network
 
         private async void Start()
         {
+            // Subscribe to VRM loader events
+            if (vrmLoader != null)
+            {
+                vrmLoader.OnAvatarLoaded += OnVrmLoaded;
+            }
+
+            // Try to find existing avatar root if not set
+            if (avatarRoot == null)
+            {
+                TryFindAvatarRoot();
+            }
+
             Debug.Log($"[McpBridge] Connecting to {serverUrl} with token {authToken}");
             _ws = new WebSocket(serverUrl);
             _ws.OnOpen += OnWsOpen;
@@ -42,6 +54,15 @@ namespace AiAvatar.Network
             _ws.OnMessage += OnWsMessage;
 
             await _ws.Connect();
+        }
+
+        private void OnDestroy()
+        {
+            // Unsubscribe from VRM loader events
+            if (vrmLoader != null)
+            {
+                vrmLoader.OnAvatarLoaded -= OnVrmLoaded;
+            }
         }
 
         private async void OnWsOpen()
@@ -166,6 +187,10 @@ namespace AiAvatar.Network
                     HandleListAvailableVrms(inc);
                     break;
 
+                case "set_rotation":
+                    HandleSetRotation(inc, json);
+                    break;
+
                 default:
                     Debug.Log($"[McpBridge] Unknown method: {inc.method}");
                     // Send error response for unhandled commands
@@ -235,6 +260,11 @@ namespace AiAvatar.Network
                 if (result != null)
                 {
                     Debug.Log($"[McpBridge] VRM loaded successfully: {result.name}");
+
+                    // Automatically set the loaded VRM as the avatar root
+                    avatarRoot = result.transform;
+                    Debug.Log($"[McpBridge] Avatar root automatically set to: {result.name}");
+
                     SendSuccessResponse(msg.id, new { loaded = true, path = filePath, avatarName = result.name });
                 }
                 else
@@ -420,6 +450,119 @@ namespace AiAvatar.Network
                 len = len / 1024;
             }
             return $"{len:0.##} {sizes[order]}";
+        }
+
+        private void HandleSetRotation(RpcBase msg, string json)
+        {
+            try
+            {
+                Debug.Log($"[McpBridge] Processing set_rotation with raw JSON: {json}");
+
+                // Parse yaw, pitch, roll from JSON
+                var yawMatch = System.Text.RegularExpressions.Regex.Match(json, @"""yaw""\s*:\s*([+-]?\d*\.?\d+)");
+                var pitchMatch = System.Text.RegularExpressions.Regex.Match(json, @"""pitch""\s*:\s*([+-]?\d*\.?\d+)");
+                var rollMatch = System.Text.RegularExpressions.Regex.Match(json, @"""roll""\s*:\s*([+-]?\d*\.?\d+)");
+
+                if (!yawMatch.Success)
+                {
+                    SendErrorResponse(msg.id, "Yaw parameter is required");
+                    return;
+                }
+
+                float yaw = float.Parse(yawMatch.Groups[1].Value);
+                float pitch = pitchMatch.Success ? float.Parse(pitchMatch.Groups[1].Value) : 0f;
+                float roll = rollMatch.Success ? float.Parse(rollMatch.Groups[1].Value) : 0f;
+
+                Debug.Log($"[McpBridge] Setting rotation - Yaw: {yaw}°, Pitch: {pitch}°, Roll: {roll}°");
+
+                // Convert degrees to quaternion
+                var rotation = Quaternion.Euler(pitch, yaw, roll);
+
+                // Apply rotation to avatar
+                if (avatarRoot != null)
+                {
+                    MainThreadQueue.Enqueue(() =>
+                    {
+                        avatarRoot.rotation = rotation;
+                        Debug.Log($"[McpBridge] Avatar rotation applied: {rotation}");
+                    });
+
+                    SendSuccessResponse(msg.id, new {
+                        rotated = true,
+                        yaw = yaw,
+                        pitch = pitch,
+                        roll = roll,
+                        quaternion = new float[] { rotation.x, rotation.y, rotation.z, rotation.w }
+                    });
+                }
+                else
+                {
+                    SendErrorResponse(msg.id, "Avatar root not found");
+                }
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogError($"[McpBridge] Error setting rotation: {e.Message}");
+                SendErrorResponse(msg.id, $"Rotation error: {e.Message}");
+            }
+        }
+
+        private void OnVrmLoaded(GameObject loadedAvatar)
+        {
+            if (loadedAvatar != null)
+            {
+                avatarRoot = loadedAvatar.transform;
+                Debug.Log($"[McpBridge] Avatar root automatically set via VrmLoader event: {loadedAvatar.name}");
+            }
+        }
+
+        private void TryFindAvatarRoot()
+        {
+            // Try to find VRM objects in the scene
+            // Look for objects with common VRM names or components
+            var candidates = new string[] { "VRM1", "VrmAvatar", "Avatar" };
+
+            foreach (var candidateName in candidates)
+            {
+                var candidate = GameObject.Find(candidateName);
+                if (candidate != null)
+                {
+                    avatarRoot = candidate.transform;
+                    Debug.Log($"[McpBridge] Auto-detected avatar root: {candidateName}");
+                    return;
+                }
+            }
+
+            // Try to find any GameObject with VRM-related components
+            var allObjects = FindObjectsOfType<Transform>();
+            foreach (var obj in allObjects)
+            {
+                // Look for objects that might be VRM roots
+                if (obj.name.Contains("VRM") || obj.name.Contains("vrm") ||
+                    obj.name.Contains("Avatar") || obj.name.Contains("Character"))
+                {
+                    // Check if this has child bones (typical VRM structure)
+                    if (obj.Find("Hips") != null || obj.Find("Root") != null ||
+                        obj.GetComponentInChildren<SkinnedMeshRenderer>() != null)
+                    {
+                        avatarRoot = obj;
+                        Debug.Log($"[McpBridge] Auto-detected avatar root by structure: {obj.name}");
+                        return;
+                    }
+                }
+            }
+
+            // Debug: List all top-level objects to help identify the default VRM
+            Debug.Log("[McpBridge] Available GameObjects in scene:");
+            foreach (var obj in FindObjectsOfType<Transform>())
+            {
+                if (obj.parent == null) // Only top-level objects
+                {
+                    Debug.Log($"  - {obj.name}");
+                }
+            }
+
+            Debug.Log("[McpBridge] Could not auto-detect avatar root. Manual assignment may be needed.");
         }
 
         // ---- Response Helpers
