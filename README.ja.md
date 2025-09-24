@@ -71,6 +71,7 @@ AI クライアント (Claude Desktop) ←→ MCP サーバー (Node.js) ←→ 
 
 ### 動作・アニメーション
 - `avatar_walk_to` / `avatar_teleport_to` - アバターを指定位置に移動
+- `avatar_set_rotation` - 度数法でアバターの向きを設定
 - `avatar_play_animation` - アニメーションクリップを再生
 - `avatar_stop_movement` / `avatar_stop_animation` - 動作を停止
 - `avatar_play_waving` / `avatar_stop_waving` - ジェスチャー制御
@@ -159,6 +160,18 @@ avatar_walk_to({ x: 5, y: 0, z: 3, speed: "walk" })
 
 // 瞬間移動
 avatar_teleport_to({ x: 10, y: 0, z: 5 })
+```
+
+### アバターの回転
+```javascript
+// 東向き（90度）に向ける
+avatar_set_rotation({ yaw: 90 })
+
+// 南向き（180度）で少し上を向く
+avatar_set_rotation({ yaw: 180, pitch: 15 })
+
+// 完全な回転制御
+avatar_set_rotation({ yaw: 45, pitch: -10, roll: 5 })
 ```
 
 ## トラブルシューティング

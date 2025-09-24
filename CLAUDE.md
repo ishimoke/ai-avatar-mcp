@@ -84,6 +84,7 @@ The system uses JSON-RPC 2.0 over WebSockets:
 
 ### Avatar Control Commands (AI Client → Unity)
 - `set_pose`: Update avatar position/rotation
+- `set_rotation`: Set avatar rotation using simple degree angles (yaw/pitch/roll)
 - `play_animation`: Trigger animation playback
 - `set_blendshape`: Control facial expressions
 - `load_vrm`: Load VRM model from StreamingAssets/Models directory
