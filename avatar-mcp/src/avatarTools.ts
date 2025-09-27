@@ -255,6 +255,25 @@ export const AVATAR_TOOLS: McpTool[] = [
       type: 'object',
       properties: {}
     }
+  },
+  {
+    name: 'avatar_play_animation',
+    description: 'Play or stop a specific animation by name. Supports both loop-type (Waving, Cheering, HouseDancing) and one-shot animations (Jumping).',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        name: {
+          type: 'string',
+          description: 'Animation name (Waving, Cheering, HouseDancing, Jumping)'
+        },
+        play: {
+          type: 'boolean',
+          default: true,
+          description: 'true to start animation, false to stop (only effective for loop-type animations)'
+        }
+      },
+      required: ['name']
+    }
   }
 ];
 
@@ -297,7 +316,7 @@ export class AvatarToolExecutor {
           return await this.setRotation(args);
         
         case 'avatar_play_animation':
-          return await this.playAnimation(args);
+          return await this.playAnimation(args.name, args.play !== false);
         
         case 'avatar_set_expression':
           return await this.setExpression(args);
@@ -322,7 +341,10 @@ export class AvatarToolExecutor {
         
         case 'avatar_stop_waving':
           return await this.stopWaving();
-        
+
+        case 'avatar_play_animation':
+          return await this.playAnimation(args.name, args.play !== false);
+
         default:
           return {
             success: false,
@@ -453,30 +475,6 @@ export class AvatarToolExecutor {
     };
   }
 
-  private async playAnimation(args: any): Promise<ToolExecutionResult> {
-    const animData = {
-      clip: args.clipName,
-      layer: args.layer || 0,
-      crossfade_ms: args.crossfadeDuration || 0
-    };
-
-    const response = await this.sendUnityCommand('play_animation', animData);
-    
-    if (response.error) {
-      return {
-        success: false,
-        error: response.error.message || 'Failed to play animation'
-      };
-    }
-
-    return {
-      success: true,
-      content: [{
-        type: 'text',
-        text: `Animation '${args.clipName}' started on layer ${args.layer || 0}`
-      }]
-    };
-  }
 
   private async setExpression(args: any): Promise<ToolExecutionResult> {
     const expressionData = {
@@ -647,7 +645,7 @@ export class AvatarToolExecutor {
 
   private async stopWaving(): Promise<ToolExecutionResult> {
     const response = await this.sendUnityCommand('stop_waving', {});
-    
+
     if (response.error) {
       return {
         success: false,
@@ -660,6 +658,29 @@ export class AvatarToolExecutor {
       content: [{
         type: 'text',
         text: 'Waving animation stopped'
+      }]
+    };
+  }
+
+  private async playAnimation(animationName: string, play: boolean): Promise<ToolExecutionResult> {
+    const response = await this.sendUnityCommand('play_animation', {
+      animationName: animationName,
+      play: play
+    });
+
+    if (response.error) {
+      return {
+        success: false,
+        error: response.error.message || `Failed to ${play ? 'start' : 'stop'} ${animationName} animation`
+      };
+    }
+
+    const actionText = play ? 'started' : 'stopped';
+    return {
+      success: true,
+      content: [{
+        type: 'text',
+        text: `${animationName} animation ${actionText}`
       }]
     };
   }

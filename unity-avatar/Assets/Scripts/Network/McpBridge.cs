@@ -46,6 +46,9 @@ namespace AiAvatar.Network
                 TryFindAvatarRoot();
             }
 
+            // Try to find existing controllers if not set
+            TryFindControllers();
+
             Debug.Log($"[McpBridge] Connecting to {serverUrl} with token {authToken}");
             _ws = new WebSocket(serverUrl);
             _ws.OnOpen += OnWsOpen;
@@ -189,6 +192,10 @@ namespace AiAvatar.Network
 
                 case "set_rotation":
                     HandleSetRotation(inc, json);
+                    break;
+
+                case "play_animation":
+                    HandlePlayAnimation(inc, json);
                     break;
 
                 default:
@@ -348,14 +355,21 @@ namespace AiAvatar.Network
 
         private void HandleGetAvailableAnimations(RpcBase msg)
         {
+            Debug.Log($"[McpBridge] HandleGetAvailableAnimations called. anim is null: {anim == null}");
+
             if (anim == null)
             {
+                Debug.LogError("[McpBridge] AnimationController is null! Cannot get available animations");
                 SendErrorResponse(msg.id, "AnimationController not found");
                 return;
             }
 
-            var animations = anim.GetAvailableClips();
-            SendSuccessResponse(msg.id, new { animations });
+            Debug.Log($"[McpBridge] AnimationController found: {anim.gameObject.name}");
+            var animationsList = anim.GetAvailableAnimations();
+            Debug.Log($"[McpBridge] Retrieved {animationsList.Count} animations: [{string.Join(", ", animationsList)}]");
+
+            var response = new AnimationListResponse { animations = animationsList.ToArray() };
+            SendSuccessResponse(msg.id, response);
         }
 
         private void HandleGetAvailableExpressions(RpcBase msg)
@@ -392,6 +406,55 @@ namespace AiAvatar.Network
 
             MainThreadQueue.Enqueue(() => anim.StopWaving());
             SendSuccessResponse(msg.id, new { stopped = "waving" });
+        }
+
+        private void HandlePlayAnimation(RpcBase msg, string json)
+        {
+            if (anim == null)
+            {
+                SendErrorResponse(msg.id, "AnimationController not found");
+                return;
+            }
+
+            try
+            {
+                Debug.Log($"[McpBridge] Processing play_animation with raw JSON: {json}");
+
+                // Use regex to extract animationName and play parameters from the original JSON
+                var animationNameMatch = System.Text.RegularExpressions.Regex.Match(json, @"""animationName""\s*:\s*""([^""]+)""");
+                var playMatch = System.Text.RegularExpressions.Regex.Match(json, @"""play""\s*:\s*(true|false)");
+
+                if (!animationNameMatch.Success)
+                {
+                    SendErrorResponse(msg.id, "animationName not found in params");
+                    return;
+                }
+
+                string animationName = animationNameMatch.Groups[1].Value;
+                bool play = !playMatch.Success || playMatch.Groups[1].Value == "true"; // Default to true
+
+                Debug.Log($"[McpBridge] Extracted animationName: '{animationName}', play: {play}");
+
+                if (string.IsNullOrEmpty(animationName))
+                {
+                    SendErrorResponse(msg.id, "animationName is empty");
+                    return;
+                }
+
+                // Use the new PlayAnimation method
+                MainThreadQueue.Enqueue(() => anim.PlayAnimation(animationName, play));
+
+                SendSuccessResponse(msg.id, new {
+                    animationName = animationName,
+                    play = play,
+                    action = play ? "started" : "stopped"
+                });
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogError($"[McpBridge] Error playing animation: {e.Message}");
+                SendErrorResponse(msg.id, $"Animation error: {e.Message}");
+            }
         }
 
         private void HandleListAvailableVrms(RpcBase msg)
@@ -513,6 +576,34 @@ namespace AiAvatar.Network
             {
                 avatarRoot = loadedAvatar.transform;
                 Debug.Log($"[McpBridge] Avatar root automatically set via VrmLoader event: {loadedAvatar.name}");
+
+                // Auto-detect and set AnimationController
+                if (anim == null)
+                {
+                    anim = FindObjectOfType<AnimationController>();
+                    if (anim != null)
+                    {
+                        Debug.Log($"[McpBridge] AnimationController automatically found and set: {anim.gameObject.name}");
+                    }
+                    else
+                    {
+                        Debug.LogWarning("[McpBridge] AnimationController not found in scene");
+                    }
+                }
+
+                // Auto-detect and set BlendshapeController
+                if (blend == null)
+                {
+                    blend = FindObjectOfType<BlendshapeController>();
+                    if (blend != null)
+                    {
+                        Debug.Log($"[McpBridge] BlendshapeController automatically found and set: {blend.gameObject.name}");
+                    }
+                    else
+                    {
+                        Debug.LogWarning("[McpBridge] BlendshapeController not found in scene");
+                    }
+                }
             }
         }
 
@@ -563,6 +654,37 @@ namespace AiAvatar.Network
             }
 
             Debug.Log("[McpBridge] Could not auto-detect avatar root. Manual assignment may be needed.");
+        }
+
+        private void TryFindControllers()
+        {
+            // Auto-detect and set AnimationController
+            if (anim == null)
+            {
+                anim = FindObjectOfType<AnimationController>();
+                if (anim != null)
+                {
+                    Debug.Log($"[McpBridge] AnimationController automatically found at startup: {anim.gameObject.name}");
+                }
+                else
+                {
+                    Debug.LogWarning("[McpBridge] AnimationController not found at startup");
+                }
+            }
+
+            // Auto-detect and set BlendshapeController
+            if (blend == null)
+            {
+                blend = FindObjectOfType<BlendshapeController>();
+                if (blend != null)
+                {
+                    Debug.Log($"[McpBridge] BlendshapeController automatically found at startup: {blend.gameObject.name}");
+                }
+                else
+                {
+                    Debug.LogWarning("[McpBridge] BlendshapeController not found at startup");
+                }
+            }
         }
 
         // ---- Response Helpers
@@ -751,5 +873,11 @@ namespace AiAvatar.Network
     public class VrmListResponse
     {
         public VrmFileInfo[] vrmFiles;
+    }
+
+    [System.Serializable]
+    public class AnimationListResponse
+    {
+        public string[] animations;
     }
 }

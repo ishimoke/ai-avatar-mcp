@@ -4,12 +4,27 @@ using System.Collections;
 using System.Collections.Generic;
 
 namespace AiAvatar.Avatar {
+    public enum AnimationType
+    {
+        Loop,      // Loop-type animations controlled by bool parameters - continue until explicitly stopped
+        OneShot    // One-shot animations controlled by trigger parameters - play once and return to Idle
+    }
+
     public class AnimationController : MonoBehaviour {
         [SerializeField] Animator animator;
         [SerializeField] VrmLoader vrmLoader;
         [SerializeField] RuntimeAnimatorController animatorController;
-        
+
         private Dictionary<string, AnimationClip> availableClips = new Dictionary<string, AnimationClip>();
+
+        // Animation type definition table
+        private Dictionary<string, AnimationType> animationTypes = new Dictionary<string, AnimationType>()
+        {
+            {"Waving", AnimationType.Loop},
+            {"Cheering", AnimationType.Loop},
+            {"HouseDancing", AnimationType.Loop},
+            {"Jumping", AnimationType.OneShot}
+        };
         
         private void Start()
         {
@@ -110,23 +125,66 @@ namespace AiAvatar.Avatar {
         {
             return new List<string>(availableClips.Keys);
         }
-        
-        public void PlayWaving()
+
+        public List<string> GetAvailableAnimations()
         {
-            if (animator != null)
-            {
-                animator.SetBool("PlayWaving", true);
-                Debug.Log("Starting waving animation");
-            }
+            return new List<string>(animationTypes.Keys);
+        }
+
+        public AnimationType GetAnimationType(string animationName)
+        {
+            return animationTypes.ContainsKey(animationName) ? animationTypes[animationName] : AnimationType.OneShot;
+        }
+
+        public bool IsValidAnimation(string animationName)
+        {
+            return animationTypes.ContainsKey(animationName);
         }
         
+        public void PlayAnimation(string animationName, bool play = true)
+        {
+            if (animator == null)
+            {
+                Debug.LogWarning($"[AnimationController] Animator is null, cannot play animation: {animationName}");
+                return;
+            }
+
+            if (!animationTypes.ContainsKey(animationName))
+            {
+                Debug.LogWarning($"[AnimationController] Unknown animation type: {animationName}");
+                return;
+            }
+
+            AnimationType type = animationTypes[animationName];
+
+            if (type == AnimationType.Loop)
+            {
+                animator.SetBool($"Play{animationName}", play);
+                Debug.Log($"{(play ? "Starting" : "Stopping")} {animationName} animation (Loop type)");
+            }
+            else // OneShot
+            {
+                if (play)
+                {
+                    animator.SetTrigger($"Play{animationName}");
+                    Debug.Log($"Triggering {animationName} animation (OneShot type)");
+                }
+                else
+                {
+                    Debug.Log($"OneShot animation {animationName} cannot be stopped manually - it will complete automatically");
+                }
+            }
+        }
+
+        // Legacy methods for backward compatibility
+        public void PlayWaving()
+        {
+            PlayAnimation("Waving", true);
+        }
+
         public void StopWaving()
         {
-            if (animator != null)
-            {
-                animator.SetBool("PlayWaving", false);
-                Debug.Log("Stopping waving animation");
-            }
+            PlayAnimation("Waving", false);
         }
         
         public void StopAnimation(int layer = 0)
