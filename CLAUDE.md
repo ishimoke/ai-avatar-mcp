@@ -85,7 +85,7 @@ The system uses JSON-RPC 2.0 over WebSockets:
 ### Avatar Control Commands (AI Client → Unity)
 - `set_pose`: Update avatar position/rotation
 - `set_rotation`: Set avatar rotation using simple degree angles (yaw/pitch/roll)
-- `play_animation`: Trigger animation playback
+- `play_animation`: Play or stop specific animation by name with automatic type detection (Loop/OneShot)
 - `set_blendshape`: Control facial expressions
 - `load_vrm`: Load VRM model from StreamingAssets/Models directory
 - `move_to`: Move avatar to specified position with walking/running animation
@@ -100,3 +100,29 @@ The system uses JSON-RPC 2.0 over WebSockets:
 - `list_available_vrms`: List available VRM model files in StreamingAssets/Models directory
 - `get_available_animations`: Get list of available animation clips
 - `get_available_expressions`: Get list of available expressions and blendshapes
+
+## Animation System
+
+The system includes a sophisticated animation management system with two types of animations:
+
+### AnimationType System
+- **Loop Animations**: Continue playing until explicitly stopped (bool parameters in Animator)
+  - Waving, Cheering, HouseDancing
+  - Controlled by `PlayAnimationName` bool parameters
+  - Can be stopped with `play: false`
+
+- **OneShot Animations**: Play once and automatically return to idle (trigger parameters in Animator)
+  - Jumping
+  - Controlled by `PlayAnimationName` trigger parameters
+  - Cannot be manually stopped (complete automatically)
+
+### Root Motion Configuration
+- **Jumping**: Vertical movement enabled for realistic ground clearance
+- **HouseDancing**: Rotation and XZ movement enabled for dynamic dance
+- **Cheering/Waving**: In-place animations without translation
+
+### Implementation Details
+- Automatic type detection in `AnimationController.cs`
+- Mixamo animation integration with proper Root Motion settings
+- JsonUtility-compatible serialization for MCP communication
+- Automatic controller detection and setup
