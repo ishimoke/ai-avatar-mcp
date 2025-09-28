@@ -72,16 +72,30 @@ AI Client (Claude Desktop) ←→ MCP Server (Node.js) ←→ Unity Avatar
 ### Movement & Animation
 - `avatar_walk_to` / `avatar_teleport_to` - Move avatar to position
 - `avatar_set_rotation` - Set avatar rotation using degree angles
-- `avatar_play_animation` - Play animation clips
+- `avatar_play_animation` - Play or stop animations by name (Waving, Cheering, HouseDancing, Jumping)
 - `avatar_stop_movement` / `avatar_stop_animation` - Stop actions
-- `avatar_play_waving` / `avatar_stop_waving` - Gesture controls
+- `avatar_play_waving` / `avatar_stop_waving` - Gesture controls (legacy)
 
 ### Expressions
 - `avatar_set_expression` - Control facial expressions
 - `avatar_get_available_expressions` - List available expressions
 
 ### Information
-- `avatar_get_available_animations` - List animation clips
+- `avatar_get_available_animations` - List available animations
+
+## Available Animations
+
+The system includes built-in animations with different behaviors:
+
+### Loop Animations (Continue until stopped)
+- **Waving** - Greeting gesture animation
+- **Cheering** - Celebratory animation with arm movements
+- **HouseDancing** - Dynamic dance with rotation and movement
+
+### One-Shot Animations (Play once and return to idle)
+- **Jumping** - Vertical jump animation with ground clearance
+
+Use `avatar_play_animation` with the animation name to control these animations. Loop animations can be stopped by calling the same command with `play: false`.
 
 ## VRM Model Setup
 

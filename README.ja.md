@@ -72,16 +72,30 @@ AI クライアント (Claude Desktop) ←→ MCP サーバー (Node.js) ←→ 
 ### 動作・アニメーション
 - `avatar_walk_to` / `avatar_teleport_to` - アバターを指定位置に移動
 - `avatar_set_rotation` - 度数法でアバターの向きを設定
-- `avatar_play_animation` - アニメーションクリップを再生
+- `avatar_play_animation` - 名前でアニメーションを再生・停止（Waving, Cheering, HouseDancing, Jumping）
 - `avatar_stop_movement` / `avatar_stop_animation` - 動作を停止
-- `avatar_play_waving` / `avatar_stop_waving` - ジェスチャー制御
+- `avatar_play_waving` / `avatar_stop_waving` - ジェスチャー制御（レガシー）
 
 ### 表情
 - `avatar_set_expression` - 表情を制御
 - `avatar_get_available_expressions` - 利用可能な表情一覧
 
 ### 情報取得
-- `avatar_get_available_animations` - アニメーションクリップ一覧
+- `avatar_get_available_animations` - 利用可能なアニメーション一覧
+
+## 利用可能なアニメーション
+
+システムには異なる動作パターンを持つ組み込みアニメーションが含まれています：
+
+### ループアニメーション（停止するまで継続）
+- **Waving** - 挨拶ジェスチャーアニメーション
+- **Cheering** - 腕を振る祝福アニメーション
+- **HouseDancing** - 回転と移動を含むダイナミックなダンス
+
+### ワンショットアニメーション（一度再生してアイドルに戻る）
+- **Jumping** - 地面から離れる垂直ジャンプアニメーション
+
+これらのアニメーションを制御するには `avatar_play_animation` をアニメーション名と共に使用します。ループアニメーションは `play: false` で同じコマンドを呼び出すことで停止できます。
 
 ## VRM モデルセットアップ
 
