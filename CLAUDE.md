@@ -100,6 +100,7 @@ The system uses JSON-RPC 2.0 over WebSockets:
 - `list_available_vrms`: List available VRM model files in StreamingAssets/Models directory
 - `get_available_animations`: Get list of available animation clips
 - `get_available_expressions`: Get list of available expressions and blendshapes
+- `get_user_info`: Get current user position, orientation, and relative positioning to avatar
 
 ## Animation System
 
@@ -126,3 +127,40 @@ The system includes a sophisticated animation management system with two types o
 - Mixamo animation integration with proper Root Motion settings
 - JsonUtility-compatible serialization for MCP communication
 - Automatic controller detection and setup
+
+## User Management System
+
+The system includes a camera-based user tracking system that enables spatial interaction between AI and users.
+
+### Camera-Based User Tracking
+- **UserManager Component**: Manages user position and orientation tracking
+- **Main Camera Integration**: Uses Unity's Main Camera as user viewpoint
+- **Automatic Detection**: UserManager automatically finds and connects to Main Camera
+- **VR-Ready Architecture**: Designed for seamless VR HMD integration
+
+### Relative Position Calculation
+- **8-Direction System**: front, back, left, right, front-left, front-right, back-left, back-right
+- **Distance Measurement**: Precise 3D distance calculation between user and avatar
+- **Angular Calculation**: Angle from avatar's forward direction (0-360°)
+- **Vector Information**: Complete directional vectors for spatial understanding
+
+### Implementation Details
+- UserManager automatically detects Main Camera at startup
+- McpBridge integrates with UserManager for MCP protocol communication
+- RelativePositionInfo provides comprehensive spatial relationship data
+- JsonUtility-compatible serialization for MCP responses
+- Automatic fallback handling when UserManager or Camera is not available
+
+### Usage Examples
+```json
+{
+  "name": "User",
+  "position": [0.0, 1.0, -10.0],
+  "rotation": [0.0, 0.0, 0.0, 1.0],
+  "is_active": true,
+  "distance_to_avatar": 10.0,
+  "direction_from_avatar": "back",
+  "angle_from_avatar_forward": 180.0,
+  "detailed_direction": "10.00m away in direction (X:0.00, Y:1.00, Z:-1.00)"
+}
+```

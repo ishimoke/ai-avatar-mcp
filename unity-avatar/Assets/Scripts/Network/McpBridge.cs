@@ -29,6 +29,9 @@ namespace AiAvatar.Network
         [SerializeField] private MovementController movement;
         [SerializeField] private VrmLoader vrmLoader;
 
+        [Header("User Management")]
+        [SerializeField] private AiAvatar.Systems.UserManager userManager;
+
         private WebSocket _ws;
         private float _statePushAccum;
 
@@ -176,6 +179,10 @@ namespace AiAvatar.Network
 
                 case "get_available_expressions":
                     HandleGetAvailableExpressions(inc);
+                    break;
+
+                case "get_user_info":
+                    HandleGetUserInfo(inc);
                     break;
 
                 case "play_waving":
@@ -384,6 +391,49 @@ namespace AiAvatar.Network
             SendSuccessResponse(msg.id, new { expressions });
         }
 
+        private void HandleGetUserInfo(RpcBase msg)
+        {
+            Debug.Log("[McpBridge] HandleGetUserInfo called");
+
+            if (userManager == null)
+            {
+                Debug.LogError("[McpBridge] UserManager is null! Cannot get user info");
+                SendErrorResponse(msg.id, "UserManager not found");
+                return;
+            }
+
+            try
+            {
+                var user = userManager.GetCurrentUser();
+                Debug.Log($"[McpBridge] Retrieved user info: {user.name} at {user.position}");
+
+                // Calculate relative position to avatar
+                Vector3 avatarPosition = avatarRoot != null ? avatarRoot.position : Vector3.zero;
+                Quaternion avatarRotation = avatarRoot != null ? avatarRoot.rotation : Quaternion.identity;
+
+                var relativePos = userManager.GetRelativePositionTo(avatarPosition, avatarRotation);
+
+                var response = new UserInfoResponse
+                {
+                    name = user.name,
+                    position = new float[] { user.position.x, user.position.y, user.position.z },
+                    rotation = new float[] { user.rotation.x, user.rotation.y, user.rotation.z, user.rotation.w },
+                    is_active = user.is_active,
+                    distance_to_avatar = relativePos.distance,
+                    direction_from_avatar = relativePos.relative_direction,
+                    angle_from_avatar_forward = relativePos.angle_from_forward,
+                    detailed_direction = relativePos.direction_description
+                };
+
+                SendSuccessResponse(msg.id, response);
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogError($"[McpBridge] Error getting user info: {e.Message}");
+                SendErrorResponse(msg.id, $"User info error: {e.Message}");
+            }
+        }
+
         private void HandlePlayWaving(RpcBase msg)
         {
             if (anim == null)
@@ -580,7 +630,7 @@ namespace AiAvatar.Network
                 // Auto-detect and set AnimationController
                 if (anim == null)
                 {
-                    anim = FindObjectOfType<AnimationController>();
+                    anim = FindFirstObjectByType<AnimationController>();
                     if (anim != null)
                     {
                         Debug.Log($"[McpBridge] AnimationController automatically found and set: {anim.gameObject.name}");
@@ -594,7 +644,7 @@ namespace AiAvatar.Network
                 // Auto-detect and set BlendshapeController
                 if (blend == null)
                 {
-                    blend = FindObjectOfType<BlendshapeController>();
+                    blend = FindFirstObjectByType<BlendshapeController>();
                     if (blend != null)
                     {
                         Debug.Log($"[McpBridge] BlendshapeController automatically found and set: {blend.gameObject.name}");
@@ -625,7 +675,7 @@ namespace AiAvatar.Network
             }
 
             // Try to find any GameObject with VRM-related components
-            var allObjects = FindObjectsOfType<Transform>();
+            var allObjects = FindObjectsByType<Transform>(FindObjectsSortMode.None);
             foreach (var obj in allObjects)
             {
                 // Look for objects that might be VRM roots
@@ -645,7 +695,7 @@ namespace AiAvatar.Network
 
             // Debug: List all top-level objects to help identify the default VRM
             Debug.Log("[McpBridge] Available GameObjects in scene:");
-            foreach (var obj in FindObjectsOfType<Transform>())
+            foreach (var obj in FindObjectsByType<Transform>(FindObjectsSortMode.None))
             {
                 if (obj.parent == null) // Only top-level objects
                 {
@@ -661,7 +711,7 @@ namespace AiAvatar.Network
             // Auto-detect and set AnimationController
             if (anim == null)
             {
-                anim = FindObjectOfType<AnimationController>();
+                anim = FindFirstObjectByType<AnimationController>();
                 if (anim != null)
                 {
                     Debug.Log($"[McpBridge] AnimationController automatically found at startup: {anim.gameObject.name}");
@@ -675,7 +725,7 @@ namespace AiAvatar.Network
             // Auto-detect and set BlendshapeController
             if (blend == null)
             {
-                blend = FindObjectOfType<BlendshapeController>();
+                blend = FindFirstObjectByType<BlendshapeController>();
                 if (blend != null)
                 {
                     Debug.Log($"[McpBridge] BlendshapeController automatically found at startup: {blend.gameObject.name}");
@@ -683,6 +733,20 @@ namespace AiAvatar.Network
                 else
                 {
                     Debug.LogWarning("[McpBridge] BlendshapeController not found at startup");
+                }
+            }
+
+            // Auto-detect and set UserManager
+            if (userManager == null)
+            {
+                userManager = FindFirstObjectByType<AiAvatar.Systems.UserManager>();
+                if (userManager != null)
+                {
+                    Debug.Log($"[McpBridge] UserManager automatically found at startup: {userManager.gameObject.name}");
+                }
+                else
+                {
+                    Debug.LogWarning("[McpBridge] UserManager not found at startup");
                 }
             }
         }
@@ -879,5 +943,18 @@ namespace AiAvatar.Network
     public class AnimationListResponse
     {
         public string[] animations;
+    }
+
+    [System.Serializable]
+    public class UserInfoResponse
+    {
+        public string name;
+        public float[] position;
+        public float[] rotation;
+        public bool is_active;
+        public float distance_to_avatar;
+        public string direction_from_avatar;
+        public float angle_from_avatar_forward;
+        public string detailed_direction;
     }
 }
