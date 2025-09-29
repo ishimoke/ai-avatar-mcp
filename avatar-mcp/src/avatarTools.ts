@@ -274,6 +274,14 @@ export const AVATAR_TOOLS: McpTool[] = [
       },
       required: ['name']
     }
+  },
+  {
+    name: 'avatar_get_user_info',
+    description: 'Get current user position and orientation from camera viewpoint',
+    inputSchema: {
+      type: 'object',
+      properties: {}
+    }
   }
 ];
 
@@ -344,6 +352,9 @@ export class AvatarToolExecutor {
 
         case 'avatar_play_animation':
           return await this.playAnimation(args.name, args.play !== false);
+
+        case 'avatar_get_user_info':
+          return await this.getUserInfo();
 
         default:
           return {
@@ -735,6 +746,73 @@ export class AvatarToolExecutor {
         text: output.trim()
       }]
     };
+  }
+
+  private async getUserInfo(): Promise<ToolExecutionResult> {
+    const response = await this.sendUnityCommand('get_user_info', {});
+
+    if (response.error) {
+      return {
+        success: false,
+        error: response.error.message || 'Failed to get user information'
+      };
+    }
+
+    const userInfo = response.result;
+    if (!userInfo) {
+      return {
+        success: false,
+        error: 'No user information received from Unity'
+      };
+    }
+
+    const position = userInfo.position || [0, 0, 0];
+    const rotation = userInfo.rotation || [0, 0, 0, 1];
+
+    // Convert quaternion to Euler angles for readability
+    const euler = this.quaternionToEuler(rotation[0], rotation[1], rotation[2], rotation[3]);
+
+    // Build response text with relative position information
+    let responseText = `User Information:
+Name: ${userInfo.name || 'User'}
+Position: (${position[0].toFixed(2)}, ${position[1].toFixed(2)}, ${position[2].toFixed(2)})
+Rotation: Yaw=${euler.yaw.toFixed(1)}°, Pitch=${euler.pitch.toFixed(1)}°, Roll=${euler.roll.toFixed(1)}°
+Active: ${userInfo.is_active ? 'Yes' : 'No'}`;
+
+    // Add relative position information if available
+    if (userInfo.distance_to_avatar !== undefined && userInfo.direction_from_avatar) {
+      responseText += `
+
+Relative to Avatar:
+Distance: ${userInfo.distance_to_avatar.toFixed(2)}m
+Direction: ${userInfo.direction_from_avatar}
+Angle from Avatar's Forward: ${userInfo.angle_from_avatar_forward?.toFixed(1)}°
+Detail: ${userInfo.detailed_direction || 'N/A'}`;
+    }
+
+    return {
+      success: true,
+      content: [{
+        type: 'text',
+        text: responseText
+      }]
+    };
+  }
+
+  private quaternionToEuler(x: number, y: number, z: number, w: number) {
+    // Convert quaternion to Euler angles (in degrees)
+    const sinr_cosp = 2 * (w * x + y * z);
+    const cosr_cosp = 1 - 2 * (x * x + y * y);
+    const roll = Math.atan2(sinr_cosp, cosr_cosp) * 180 / Math.PI;
+
+    const sinp = 2 * (w * y - z * x);
+    const pitch = Math.abs(sinp) >= 1 ? Math.sign(sinp) * 90 : Math.asin(sinp) * 180 / Math.PI;
+
+    const siny_cosp = 2 * (w * z + x * y);
+    const cosy_cosp = 1 - 2 * (y * y + z * z);
+    const yaw = Math.atan2(siny_cosp, cosy_cosp) * 180 / Math.PI;
+
+    return { yaw, pitch, roll };
   }
 
   private async sendUnityCommand(method: string, params: any): Promise<any> {

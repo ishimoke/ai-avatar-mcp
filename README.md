@@ -82,6 +82,7 @@ AI Client (Claude Desktop) ←→ MCP Server (Node.js) ←→ Unity Avatar
 
 ### Information
 - `avatar_get_available_animations` - List available animations
+- `avatar_get_user_info` - Get current user position and orientation with relative positioning to avatar
 
 ## Available Animations
 
@@ -96,6 +97,32 @@ The system includes built-in animations with different behaviors:
 - **Jumping** - Vertical jump animation with ground clearance
 
 Use `avatar_play_animation` with the animation name to control these animations. Loop animations can be stopped by calling the same command with `play: false`.
+
+## User Interaction System
+
+The system includes a camera-based user tracking system that enables natural AI-avatar interactions:
+
+### Camera-Based User Tracking
+- **Main Camera as User Viewpoint**: The system treats Unity's Main Camera position and rotation as the user's viewpoint
+- **Real-time Position Tracking**: Continuous tracking of user position and orientation
+- **VR-Ready Architecture**: Designed for future VR HMD integration
+
+### Relative Position Information
+The `avatar_get_user_info` tool provides comprehensive spatial relationship data:
+- **Absolute Position**: User's world coordinates (X, Y, Z)
+- **Distance to Avatar**: Precise distance measurement
+- **Directional Relationship**: 8-direction system (front, back, left, right, etc.)
+- **Angular Information**: Angle from avatar's forward direction
+- **Detailed Vectors**: Complete directional vectors for precise positioning
+
+### Example Interactions
+With this system, AI can understand and respond to spatial commands:
+```
+"Turn toward the user"
+"Move closer to the user"
+"Stand 3 meters away from the user"
+"Move to the user's right side"
+```
 
 ## VRM Model Setup
 
