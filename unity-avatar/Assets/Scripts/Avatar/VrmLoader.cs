@@ -58,7 +58,7 @@ namespace AiAvatar.Avatar
                 var vrm10Instance = await Vrm10.LoadBytesAsync(
                     bytes,
                     canLoadVrm0X: true,
-                    controlRigGenerationOption: ControlRigGenerationOption.Generate,
+                    controlRigGenerationOption: ControlRigGenerationOption.None,
                     showMeshes: true,
                     ct: cancellationTokenSource.Token
                 );
@@ -78,15 +78,15 @@ namespace AiAvatar.Avatar
                     return null;
                 }
                 
-                // Save current avatar state before cleaning up
+                // Save current avatar state before cleaning up (using world coordinates)
                 Vector3 savedPosition = Vector3.zero;
                 Quaternion savedRotation = Quaternion.identity;
                 bool preserveState = false;
 
                 if (currentAvatar != null)
                 {
-                    savedPosition = currentAvatar.transform.localPosition;
-                    savedRotation = currentAvatar.transform.localRotation;
+                    savedPosition = currentAvatar.transform.position;
+                    savedRotation = currentAvatar.transform.rotation;
                     preserveState = true;
                     DestroyImmediate(currentAvatar);
                 }
@@ -95,12 +95,12 @@ namespace AiAvatar.Avatar
                 var avatarGameObject = vrm10Instance.gameObject;
                 avatarGameObject.transform.SetParent(avatarParent, false);
 
-                // Preserve position and rotation if there was a previous avatar
+                // Preserve position and rotation if there was a previous avatar (using world coordinates)
                 if (preserveState)
                 {
-                    avatarGameObject.transform.localPosition = savedPosition;
-                    avatarGameObject.transform.localRotation = savedRotation;
-                    Debug.Log($"VRM position and rotation preserved: pos={savedPosition}, rot={savedRotation}");
+                    avatarGameObject.transform.position = savedPosition;
+                    avatarGameObject.transform.rotation = savedRotation;
+                    Debug.Log($"VRM position and rotation preserved: pos={savedPosition}, rot={savedRotation.eulerAngles}");
                 }
                 else
                 {
