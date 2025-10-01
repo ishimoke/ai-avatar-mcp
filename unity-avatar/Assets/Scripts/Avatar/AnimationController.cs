@@ -59,7 +59,7 @@ namespace AiAvatar.Avatar {
             }
             
             Debug.Log($"[AnimationController] animatorController assigned: {(animatorController != null ? animatorController.name : "NULL")}");
-            
+
             if (animatorController != null && animator.runtimeAnimatorController != animatorController)
             {
                 animator.runtimeAnimatorController = animatorController;
@@ -73,7 +73,7 @@ namespace AiAvatar.Avatar {
             {
                 Debug.Log("[AnimationController] AnimatorController already assigned");
             }
-            
+
             CacheAvailableClips();
         }
         

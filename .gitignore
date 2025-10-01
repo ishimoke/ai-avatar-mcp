@@ -67,6 +67,16 @@ crashlytics-build.properties
 /unity-avatar/[Aa]ssets/[Ss]treamingAssets/aa.meta
 /unity-avatar/[Aa]ssets/[Ss]treamingAssets/aa/*
 
+# VRM Models - Only keep licensed models (in3D-Kenya.vrm, mob-robot3a.vrm)
+# Ignore all other VRM files used for testing
+/unity-avatar/Assets/StreamingAssets/Models/*.vrm
+/unity-avatar/Assets/StreamingAssets/Models/*.vrm.meta
+# Allow specific licensed VRM files
+!/unity-avatar/Assets/StreamingAssets/Models/in3D-Kenya.vrm
+!/unity-avatar/Assets/StreamingAssets/Models/in3D-Kenya.vrm.meta
+!/unity-avatar/Assets/StreamingAssets/Models/mob-robot3a.vrm
+!/unity-avatar/Assets/StreamingAssets/Models/mob-robot3a.vrm.meta
+
 # Node.js
 /avatar-mcp/node_modules/
 /avatar-mcp/npm-debug.log*
