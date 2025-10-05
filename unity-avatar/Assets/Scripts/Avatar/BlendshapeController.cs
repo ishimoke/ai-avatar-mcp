@@ -61,7 +61,9 @@ namespace AiAvatar.Avatar {
             var expressionKey = GetVrmExpressionKey(blend.name);
             if (expressionKey.HasValue)
             {
-                runtimeExpression.SetWeight(expressionKey.Value, blend.value);
+                // VRM SetWeight expects 0-1 range, blend.value is 0-100
+                float normalizedWeight = blend.value / 100f;
+                runtimeExpression.SetWeight(expressionKey.Value, normalizedWeight);
             }
             else
             {

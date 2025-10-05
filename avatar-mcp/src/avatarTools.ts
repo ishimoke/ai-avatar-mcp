@@ -489,9 +489,9 @@ export class AvatarToolExecutor {
 
   private async setExpression(args: any): Promise<ToolExecutionResult> {
     const expressionData = {
-      name: args.expressionName,
-      value: args.weight,
-      duration_ms: args.duration || 0
+      expressionName: args.expressionName,
+      weight: args.weight,
+      duration: args.duration || 0
     };
 
     const response = await this.sendUnityCommand('set_expression', expressionData);

@@ -1,9 +1,10 @@
 // Assets/Scripts/Network/McpBridge.cs
 using System.Text;
 using UnityEngine;
-using NativeWebSocket;                 
-using AiAvatar.Avatar;             
-using UnityAvatar.Network.JsonRpc;    
+using NativeWebSocket;
+using AiAvatar.Avatar;
+using Avatar.Network.JsonRpc;
+using UnityAvatar.Network.JsonRpc;
 using AiAvatar.Utils;              
 
 namespace AiAvatar.Network
@@ -205,6 +206,10 @@ namespace AiAvatar.Network
                     HandlePlayAnimation(inc, json);
                     break;
 
+                case "set_expression":
+                    HandleSetExpression(inc, json);
+                    break;
+
                 default:
                     Debug.Log($"[McpBridge] Unknown method: {inc.method}");
                     // Send error response for unhandled commands
@@ -381,14 +386,20 @@ namespace AiAvatar.Network
 
         private void HandleGetAvailableExpressions(RpcBase msg)
         {
+            Debug.Log("[McpBridge] HandleGetAvailableExpressions called");
+
             if (blend == null)
             {
+                Debug.LogError("[McpBridge] BlendshapeController is null!");
                 SendErrorResponse(msg.id, "BlendshapeController not found");
                 return;
             }
 
-            var expressions = blend.GetAvailableExpressions();
-            SendSuccessResponse(msg.id, new { expressions });
+            var expressionsList = blend.GetAvailableExpressions();
+            Debug.Log($"[McpBridge] Retrieved {expressionsList.Count} expressions: [{string.Join(", ", expressionsList)}]");
+
+            var response = new ExpressionListResponse { expressions = expressionsList.ToArray() };
+            SendSuccessResponse(msg.id, response);
         }
 
         private void HandleGetUserInfo(RpcBase msg)
@@ -617,6 +628,64 @@ namespace AiAvatar.Network
             {
                 Debug.LogError($"[McpBridge] Error setting rotation: {e.Message}");
                 SendErrorResponse(msg.id, $"Rotation error: {e.Message}");
+            }
+        }
+
+        private void HandleSetExpression(RpcBase msg, string json)
+        {
+            if (blend == null)
+            {
+                SendErrorResponse(msg.id, "BlendshapeController not found");
+                return;
+            }
+
+            try
+            {
+                Debug.Log($"[McpBridge] Processing set_expression with raw JSON: {json}");
+
+                // Parse expressionName and weight from JSON
+                var expressionNameMatch = System.Text.RegularExpressions.Regex.Match(json, @"""expressionName""\s*:\s*""([^""]+)""");
+                var weightMatch = System.Text.RegularExpressions.Regex.Match(json, @"""weight""\s*:\s*([+-]?\d*\.?\d+)");
+
+                if (!expressionNameMatch.Success)
+                {
+                    SendErrorResponse(msg.id, "expressionName parameter is required");
+                    return;
+                }
+
+                if (!weightMatch.Success)
+                {
+                    SendErrorResponse(msg.id, "weight parameter is required");
+                    return;
+                }
+
+                string expressionName = expressionNameMatch.Groups[1].Value;
+                float weight = float.Parse(weightMatch.Groups[1].Value);
+
+                // VRM expressions use 0-1 range, need to convert from 0-100 if necessary
+                float normalizedWeight = weight > 1f ? weight / 100f : weight;
+
+                Debug.Log($"[McpBridge] Setting expression '{expressionName}' to weight {normalizedWeight}");
+
+                // Create BlendPayload for BlendshapeController
+                var blendPayload = new BlendPayload
+                {
+                    name = expressionName,
+                    value = normalizedWeight * 100f // BlendshapeController expects 0-100 range
+                };
+
+                MainThreadQueue.Enqueue(() => blend.Apply(blendPayload));
+
+                SendSuccessResponse(msg.id, new {
+                    expressionName = expressionName,
+                    weight = normalizedWeight,
+                    applied = true
+                });
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogError($"[McpBridge] Error setting expression: {e.Message}");
+                SendErrorResponse(msg.id, $"Expression error: {e.Message}");
             }
         }
 
@@ -943,6 +1012,12 @@ namespace AiAvatar.Network
     public class AnimationListResponse
     {
         public string[] animations;
+    }
+
+    [System.Serializable]
+    public class ExpressionListResponse
+    {
+        public string[] expressions;
     }
 
     [System.Serializable]
