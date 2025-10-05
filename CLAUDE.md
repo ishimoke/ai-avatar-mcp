@@ -86,7 +86,8 @@ The system uses JSON-RPC 2.0 over WebSockets:
 - `set_pose`: Update avatar position/rotation
 - `set_rotation`: Set avatar rotation using simple degree angles (yaw/pitch/roll)
 - `play_animation`: Play or stop specific animation by name with automatic type detection (Loop/OneShot)
-- `set_blendshape`: Control facial expressions
+- `set_blendshape`: Control facial expressions (legacy, prefer `set_expression`)
+- `set_expression`: Set VRM expression with weight (0.0-1.0 range)
 - `load_vrm`: Load VRM model from StreamingAssets/Models directory
 - `move_to`: Move avatar to specified position with walking/running animation
 - `stop_movement`: Stop current avatar movement
@@ -164,3 +165,22 @@ The system includes a camera-based user tracking system that enables spatial int
   "detailed_direction": "10.00m away in direction (X:0.00, Y:1.00, Z:-1.00)"
 }
 ```
+
+## Expression System
+
+The system supports VRM 1.0 expressions for facial animations and emotions.
+
+### VRM Expression Support
+- **Preset Expressions**: Standard VRM 1.0 expressions supported by all compliant models
+  - Emotions: `happy`, `angry`, `sad`, `relaxed`, `surprised`
+  - Mouth shapes (visemes): `aa`, `ih`, `ou`, `ee`, `oh`
+  - Eye control: `blink`, `blinklist`, `blinkright`, `lookdown`, `lookup`, `lookleft`, `lookright`
+- **Custom Expressions**: Model-specific expressions defined in the VRM file
+- **Fallback**: Traditional blendshapes for non-VRM models
+
+### Implementation Details
+- BlendshapeController automatically detects VRM expressions on model load
+- Expression weights: 0.0 (neutral) to 1.0 (full intensity)
+- Supports both VRM Expression API and traditional SkinnedMeshRenderer blendshapes
+- Case-insensitive expression name matching
+- `get_available_expressions` returns all available expressions for loaded model
