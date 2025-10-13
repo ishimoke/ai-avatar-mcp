@@ -77,7 +77,8 @@ AI クライアント (Claude Desktop) ←→ MCP サーバー (Node.js) ←→ 
 - `avatar_play_waving` / `avatar_stop_waving` - ジェスチャー制御（レガシー）
 
 ### 表情
-- `avatar_set_expression` - 表情を制御
+- `avatar_set_emotion` - 排他的な感情を設定（他の感情を自動的にリセット）
+- `avatar_set_expression` - 表情を制御（視線・口形などの加算的な表情に使用）
 - `avatar_get_available_expressions` - 利用可能な表情一覧
 
 ### 情報取得

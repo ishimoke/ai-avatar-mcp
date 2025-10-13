@@ -77,7 +77,8 @@ AI Client (Claude Desktop) ←→ MCP Server (Node.js) ←→ Unity Avatar
 - `avatar_play_waving` / `avatar_stop_waving` - Gesture controls (legacy)
 
 ### Expressions
-- `avatar_set_expression` - Control facial expressions
+- `avatar_set_emotion` - Set exclusive emotion (automatically resets other emotions)
+- `avatar_set_expression` - Control facial expressions (for additive expressions like visemes, eye control)
 - `avatar_get_available_expressions` - List available expressions
 
 ### Information
