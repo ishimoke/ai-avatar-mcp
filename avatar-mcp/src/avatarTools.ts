@@ -423,13 +423,17 @@ export class AvatarToolExecutor {
   }
 
   private async walkTo(args: any): Promise<ToolExecutionResult> {
+    // Fix Y coordinate to ground level (0) to prevent avatar from floating
+    // This ensures walking on flat terrain works correctly
+    const targetY = 0;
+
     const moveData = {
-      position: [args.x, args.y, args.z],
+      position: [args.x, targetY, args.z],
       movementType: args.speed === 'run' ? 'run' : 'walk'
     };
 
     const response = await this.sendUnityCommand('move_to', moveData);
-    
+
     if (response.error) {
       return {
         success: false,
@@ -441,7 +445,7 @@ export class AvatarToolExecutor {
       success: true,
       content: [{
         type: 'text',
-        text: `Avatar is ${args.speed || 'walking'} to position (${args.x}, ${args.y}, ${args.z})`
+        text: `Avatar is ${args.speed || 'walking'} to position (${args.x}, ${targetY}, ${args.z})`
       }]
     };
   }
