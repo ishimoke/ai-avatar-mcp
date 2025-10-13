@@ -6,6 +6,9 @@ export interface McpTool {
   inputSchema: any;
 }
 
+// Emotion group - exclusive expressions (only one can be active at a time)
+const EMOTION_GROUP = ['happy', 'angry', 'sad', 'relaxed', 'surprised', 'neutral'];
+
 // Avatar control tool definitions
 export const AVATAR_TOOLS: McpTool[] = [
   {
@@ -195,6 +198,33 @@ export const AVATAR_TOOLS: McpTool[] = [
     }
   },
   {
+    name: 'avatar_set_emotion',
+    description: 'Set exclusive emotion expression (automatically resets other emotions to 0)',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        emotion: {
+          type: 'string',
+          enum: ['happy', 'angry', 'sad', 'relaxed', 'surprised', 'neutral'],
+          description: 'Emotion to set (only one emotion can be active at a time)'
+        },
+        weight: {
+          type: 'number',
+          minimum: 0,
+          maximum: 1,
+          default: 1,
+          description: 'Emotion intensity (0.0 to 1.0)'
+        },
+        duration: {
+          type: 'integer',
+          default: 300,
+          description: 'Transition duration in milliseconds'
+        }
+      },
+      required: ['emotion']
+    }
+  },
+  {
     name: 'avatar_get_state',
     description: 'Get the current state of the avatar including position, pose, active animations, and expressions',
     inputSchema: {
@@ -328,7 +358,10 @@ export class AvatarToolExecutor {
         
         case 'avatar_set_expression':
           return await this.setExpression(args);
-        
+
+        case 'avatar_set_emotion':
+          return await this.setEmotion(args);
+
         case 'avatar_get_state':
           return await this.getState();
         
@@ -495,7 +528,7 @@ export class AvatarToolExecutor {
     };
 
     const response = await this.sendUnityCommand('set_expression', expressionData);
-    
+
     if (response.error) {
       return {
         success: false,
@@ -508,6 +541,50 @@ export class AvatarToolExecutor {
       content: [{
         type: 'text',
         text: `Expression '${args.expressionName}' set to ${args.weight}`
+      }]
+    };
+  }
+
+  private async setEmotion(args: any): Promise<ToolExecutionResult> {
+    const emotion = args.emotion;
+    const weight = args.weight !== undefined ? args.weight : 1;
+    const duration = args.duration || 300;
+
+    console.log(`[AvatarToolExecutor] setEmotion: ${emotion}, weight: ${weight}, duration: ${duration}`);
+
+    // Reset all other emotions to 0
+    const resetPromises = EMOTION_GROUP
+      .filter(e => e !== emotion)
+      .map(e => this.sendUnityCommand('set_expression', {
+        expressionName: e,
+        weight: 0,
+        duration: duration
+      }));
+
+    // Set the target emotion
+    const setEmotionPromise = this.sendUnityCommand('set_expression', {
+      expressionName: emotion,
+      weight: weight,
+      duration: duration
+    });
+
+    // Wait for all operations to complete
+    const results = await Promise.all([...resetPromises, setEmotionPromise]);
+
+    // Check for any errors
+    const errors = results.filter(r => r.error);
+    if (errors.length > 0) {
+      return {
+        success: false,
+        error: errors[0].error.message || 'Failed to set emotion'
+      };
+    }
+
+    return {
+      success: true,
+      content: [{
+        type: 'text',
+        text: `Emotion '${emotion}' set to ${weight} (other emotions reset to 0)`
       }]
     };
   }
