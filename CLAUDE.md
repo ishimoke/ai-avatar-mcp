@@ -140,6 +140,18 @@ The system includes a camera-based user tracking system that enables spatial int
 - **Automatic Detection**: UserManager automatically finds and connects to Main Camera
 - **VR-Ready Architecture**: Designed for seamless VR HMD integration
 
+### User Movement Control
+- **UserMovementController**: Keyboard-based movement for user (Main Camera)
+- **Controls**:
+  - W: Move forward
+  - S: Move backward
+  - A: Turn left
+  - D: Turn right
+  - Q: Strafe left (horizontal movement)
+  - E: Strafe right (horizontal movement)
+- **Configurable Settings**: Movement speed and rotation speed adjustable in Inspector
+- **VR-Ready Design**: Prepared for future VR controller integration
+
 ### Relative Position Calculation
 - **8-Direction System**: front, back, left, right, front-left, front-right, back-left, back-right
 - **Distance Measurement**: Precise 3D distance calculation between user and avatar
