@@ -108,6 +108,17 @@ The system includes a camera-based user tracking system that enables natural AI-
 - **Real-time Position Tracking**: Continuous tracking of user position and orientation
 - **VR-Ready Architecture**: Designed for future VR HMD integration
 
+### User Movement Controls
+Navigate the scene using keyboard controls:
+- **W** - Move forward
+- **S** - Move backward
+- **A** - Turn left
+- **D** - Turn right
+- **Q** - Strafe left
+- **E** - Strafe right
+
+Movement speed and rotation speed are adjustable in the Unity Inspector (UserMovementController component).
+
 ### Relative Position Information
 The `avatar_get_user_info` tool provides comprehensive spatial relationship data:
 - **Absolute Position**: User's world coordinates (X, Y, Z)
