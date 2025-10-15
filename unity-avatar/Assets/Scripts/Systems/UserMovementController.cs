@@ -5,6 +5,7 @@ namespace AiAvatar.Systems
 {
     /// <summary>
     /// Controls user (camera) movement via keyboard input.
+    /// Includes head bobbing effect for realistic walking feel.
     /// Designed for VR-ready architecture with future controller support.
     /// </summary>
     public class UserMovementController : MonoBehaviour
@@ -12,6 +13,12 @@ namespace AiAvatar.Systems
         [Header("Movement Settings")]
         [SerializeField] private float moveSpeed = 3.0f;
         [SerializeField] private float rotationSpeed = 90.0f; // degrees per second
+
+        [Header("Head Bobbing")]
+        [SerializeField] private bool enableHeadBob = true;
+        [SerializeField] private float bobSpeed = 12.0f; // Frequency of bobbing
+        [SerializeField] private float bobAmount = 0.04f; // Amplitude of bobbing (in meters)
+        [SerializeField] private float bobReturnSpeed = 5.0f; // Speed to return to base height when stopped
 
         [Header("Input Keys")]
         [SerializeField] private Key forwardKey = Key.W;
@@ -21,10 +28,25 @@ namespace AiAvatar.Systems
         [SerializeField] private Key strafeLeftKey = Key.Q;
         [SerializeField] private Key strafeRightKey = Key.E;
 
+        private float baseYPosition;
+        private float bobTimer = 0f;
+        private bool isMoving = false;
+
+        private void Start()
+        {
+            // Store the initial Y position as base height
+            baseYPosition = transform.position.y;
+        }
+
         private void Update()
         {
             HandleMovement();
             HandleRotation();
+
+            if (enableHeadBob)
+            {
+                HandleHeadBob();
+            }
         }
 
         private void HandleMovement()
@@ -51,11 +73,20 @@ namespace AiAvatar.Systems
                 movement += transform.right;
             }
 
+            // Check if moving
+            isMoving = movement.magnitude > 0;
+
             // Apply movement (normalized to prevent diagonal speed boost)
-            if (movement.magnitude > 0)
+            if (isMoving)
             {
                 movement.Normalize();
+                // Store current Y position before movement
+                float currentY = transform.position.y;
                 transform.position += movement * moveSpeed * Time.deltaTime;
+                // Preserve Y position (will be handled by head bob)
+                Vector3 pos = transform.position;
+                pos.y = currentY;
+                transform.position = pos;
             }
         }
 
@@ -78,6 +109,31 @@ namespace AiAvatar.Systems
             {
                 transform.Rotate(0, rotation * Time.deltaTime, 0);
             }
+        }
+
+        private void HandleHeadBob()
+        {
+            Vector3 pos = transform.position;
+
+            if (isMoving)
+            {
+                // Increment bob timer
+                bobTimer += Time.deltaTime * bobSpeed;
+
+                // Calculate bobbing offset using sine wave
+                float bobOffset = Mathf.Sin(bobTimer) * bobAmount;
+
+                // Apply bobbing to Y position
+                pos.y = baseYPosition + bobOffset;
+            }
+            else
+            {
+                // Smoothly return to base height when stopped
+                bobTimer = 0f;
+                pos.y = Mathf.Lerp(pos.y, baseYPosition, Time.deltaTime * bobReturnSpeed);
+            }
+
+            transform.position = pos;
         }
     }
 }
