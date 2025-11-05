@@ -194,9 +194,12 @@ wss.on('connection', (ws, req) => {
         ws.on('message', (data) => {
           let unityMsg: Json;
           try { unityMsg = JSON.parse(data.toString()); } catch { return; }
-          
-          console.log('Unity message:', JSON.stringify(unityMsg));
-          
+
+          // Only log meaningful messages (with method, jsonrpc, or id)
+          if (unityMsg?.method || unityMsg?.jsonrpc || unityMsg?.id) {
+            console.log('Unity message:', JSON.stringify(unityMsg));
+          }
+
           if (unityMsg?.method === 'state_update') {
             broadcast(subscribers, unityMsg);
             broadcast(mcpClients, unityMsg);
