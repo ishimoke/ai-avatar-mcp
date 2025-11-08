@@ -207,3 +207,71 @@ The system supports VRM 1.0 expressions for facial animations and emotions.
 - Case-insensitive expression name matching
 - `get_available_expressions` returns all available expressions for loaded model
 - Server-side exclusive emotion group management for efficiency
+
+## Poster Session Demo Scene
+
+The system includes a demo scene configured for AI-powered poster session presentations.
+
+### Scene Setup
+
+**Poster Board Configuration:**
+- 3 vertical poster boards positioned in a triangle around the user
+- **Left Board**: Position (-5, 1.08, 0), Rotation (90, 0, -90)
+- **Back Board**: Position (0, 1.08, 5), Rotation (90, 0, 180)
+- **Right Board**: Position (5, 1.08, 0), Rotation (90, 0, 90)
+- Board dimensions: 3.84m wide × 2.16m tall (384cm × 216cm)
+- All boards oriented vertically with bottom edge at ground level, facing toward origin
+
+### Displaying Poster Images
+
+#### Setup Instructions
+
+1. **Prepare Poster Images:**
+   - Create 3 PNG images (any resolution, will be scaled)
+   - Place in: `Assets/Resources/Textures/`
+   - Name them: `poster-1.png`, `poster-2.png`, `poster-3.png`
+
+2. **PosterDisplay Component:**
+   - Each poster board has a `PosterDisplay` component
+   - Use Inspector to configure:
+     - **imagePath**: Path to image (e.g., `Textures/poster-1`)
+     - **useExternalPath**: `false` for project assets, `true` for external files
+
+3. **Material Setup:**
+   - Each board uses a dedicated Material (PosterMaterial-1/2/3)
+   - Shader: URP/Lit (compatible with VR)
+
+#### Runtime Configuration
+
+**For Project Images:**
+```
+imagePath: Textures/poster-1
+useExternalPath: false
+```
+
+**For External Images:**
+```
+imagePath: C:/path/to/poster-1.png
+useExternalPath: true
+```
+
+### Lighting Configuration
+
+**Directional Light:**
+- Main light source illuminating left and back posters
+- Configured for even illumination across the scene
+
+**Spot Light:**
+- Supplementary light for right poster board
+- Ensures all three posters are equally visible
+- Indirect Multiplier set to 0 for clean, focused lighting
+
+### Usage for AI Presentations
+
+1. **Load Avatar**: Use `avatar_load_vrm` to display avatar
+2. **Position Avatar**: Avatar automatically positioned at origin
+3. **Provide Context to AI**:
+   - Include poster descriptions in AI prompt
+   - Specify poster locations
+   - AI can reference posters while explaining
+4. **User Navigation**: Use WASDQE keys to move around scene and view posters from different angles

@@ -162,9 +162,26 @@ npm run clean     # Clean build artifacts
 ```
 
 ### Unity Project (unity-avatar)
-- Open in Unity Editor 2022.3+
+- Open in Unity Editor 2022.3+ (tested with 6.2.10f1)
 - Main scene: `Assets/Scenes/SampleScene.unity`
 - Key scripts in `Assets/Scripts/`
+
+### Poster Session Demo
+
+The sample scene is configured for AI-powered poster presentation demos:
+
+**Poster Setup:**
+1. Place poster images in `Assets/Resources/Textures/`:
+   - `poster-1.png` (left board)
+   - `poster-2.png` (back board)
+   - `poster-3.png` (right board)
+
+2. Configure each board via Inspector:
+   - Select PosterBoard-1, PosterBoard-2, or PosterBoard-3
+   - Set `PosterDisplay` component **imagePath** to `Textures/poster-1` (etc.)
+   - Set **useExternalPath** to `false` for project images, `true` for external files
+
+3. Lighting is pre-configured for optimal poster visibility
 
 ### Configuration
 

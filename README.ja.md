@@ -162,9 +162,26 @@ npm run clean     # ビルド成果物のクリーンアップ
 ```
 
 ### Unity プロジェクト (unity-avatar)
-- Unity Editor 2022.3+ で開く
+- Unity Editor 2022.3+ で開く（6.2.10f1 でテスト）
 - メインシーン: `Assets/Scenes/SampleScene.unity`
 - 主要スクリプト: `Assets/Scripts/`
+
+### ポスターセッションデモ
+
+サンプルシーンは AI によるポスター発表デモ用に設定されています：
+
+**ポスター設定:**
+1. ポスター画像を `Assets/Resources/Textures/` に配置：
+   - `poster-1.png` （左ボード）
+   - `poster-2.png` （奥ボード）
+   - `poster-3.png` （右ボード）
+
+2. 各ボードを Inspector で設定：
+   - PosterBoard-1, PosterBoard-2, または PosterBoard-3 を選択
+   - `PosterDisplay` コンポーネントの **imagePath** を `Textures/poster-1` 等に設定
+   - **useExternalPath** をプロジェクト内の画像の場合は `false`、外部ファイルの場合は `true` に設定
+
+3. ライティングは最適な見やすさるように事前設定済み
 
 ### 設定
 
