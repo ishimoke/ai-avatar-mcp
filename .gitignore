@@ -77,6 +77,10 @@ crashlytics-build.properties
 !/unity-avatar/Assets/StreamingAssets/Models/mob-robot3a.vrm
 !/unity-avatar/Assets/StreamingAssets/Models/mob-robot3a.vrm.meta
 
+# Poster images - Demo-specific content, managed separately
+/unity-avatar/Assets/Resources/Textures/poster-*.png
+/unity-avatar/Assets/Resources/Textures/poster-*.png.meta
+
 # Node.js
 /avatar-mcp/node_modules/
 /avatar-mcp/npm-debug.log*
