@@ -71,8 +71,8 @@ AI Client (Claude Desktop) ←→ MCP Server (Node.js) ←→ Unity Avatar
 
 ### Movement & Animation
 - `avatar_walk_to` / `avatar_teleport_to` - Move avatar to position
-- `avatar_set_rotation` - Set avatar rotation using degree angles
-- `avatar_play_animation` - Play or stop animations by name (Waving, Cheering, HouseDancing, Jumping)
+- `avatar_set_rotation` - Set avatar rotation using degree angles (Turn animations auto-trigger)
+- `avatar_play_animation` - Play or stop animations by name (see Available Animations section)
 - `avatar_stop_movement` / `avatar_stop_animation` - Stop actions
 - `avatar_play_waving` / `avatar_stop_waving` - Gesture controls (legacy)
 
@@ -87,17 +87,30 @@ AI Client (Claude Desktop) ←→ MCP Server (Node.js) ←→ Unity Avatar
 
 ## Available Animations
 
-The system includes built-in animations with different behaviors:
+The system includes built-in animations with different behavior types. Use `avatar_get_available_animations` to discover animations at runtime or consult the list below.
 
 ### Loop Animations (Continue until stopped)
+These animations repeat until explicitly stopped by calling `avatar_play_animation` with `play: false`:
 - **Waving** - Greeting gesture animation
 - **Cheering** - Celebratory animation with arm movements
 - **HouseDancing** - Dynamic dance with rotation and movement
+- **RobotHipHopDance** - Hip-hop style robot dance with full-body movement
 
 ### One-Shot Animations (Play once and return to idle)
+These animations play once and automatically return to idle:
 - **Jumping** - Vertical jump animation with ground clearance
+- **HeadNodYes** - Affirmative head nod gesture
+- **ShakingHeadNo** - Negative head shake gesture
+- **QuickFormalBow** - Formal bow animation
+- **Backflip** - Full backflip/somersault with aerial height
+- **Disappointed** - Disappointed/discouraged pose
 
-Use `avatar_play_animation` with the animation name to control these animations. Loop animations can be stopped by calling the same command with `play: false`.
+### Automatic Turn Animations
+When using `avatar_set_rotation`, turn animations automatically play based on rotation direction:
+- **RightTurn** - Auto-triggered when rotating right (clockwise)
+- **LeftTurn** - Auto-triggered when rotating left (counter-clockwise)
+
+Use `avatar_play_animation` with the animation name to control user-facing animations. Loop animations can be stopped by calling the same command with `play: false`. OneShot animations cannot be stopped manually and will complete automatically.
 
 ## User Interaction System
 

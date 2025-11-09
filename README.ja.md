@@ -71,8 +71,8 @@ AI クライアント (Claude Desktop) ←→ MCP サーバー (Node.js) ←→ 
 
 ### 動作・アニメーション
 - `avatar_walk_to` / `avatar_teleport_to` - アバターを指定位置に移動
-- `avatar_set_rotation` - 度数法でアバターの向きを設定
-- `avatar_play_animation` - 名前でアニメーションを再生・停止（Waving, Cheering, HouseDancing, Jumping）
+- `avatar_set_rotation` - 度数法でアバターの向きを設定（ターンアニメーションが自動再生）
+- `avatar_play_animation` - 名前でアニメーションを再生・停止（利用可能なアニメーションセクション参照）
 - `avatar_stop_movement` / `avatar_stop_animation` - 動作を停止
 - `avatar_play_waving` / `avatar_stop_waving` - ジェスチャー制御（レガシー）
 
@@ -87,17 +87,30 @@ AI クライアント (Claude Desktop) ←→ MCP サーバー (Node.js) ←→ 
 
 ## 利用可能なアニメーション
 
-システムには異なる動作パターンを持つ組み込みアニメーションが含まれています：
+システムには異なる動作パターンを持つ組み込みアニメーションが含まれています。実行時に `avatar_get_available_animations` で確認するか、以下の一覧を参照してください。
 
 ### ループアニメーション（停止するまで継続）
+これらのアニメーションは、`avatar_play_animation` で `play: false` を指定して呼び出すまで繰り返されます：
 - **Waving** - 挨拶ジェスチャーアニメーション
 - **Cheering** - 腕を振る祝福アニメーション
 - **HouseDancing** - 回転と移動を含むダイナミックなダンス
+- **RobotHipHopDance** - フルボディの動きを伴うヒップホップスタイルのロボットダンス
 
 ### ワンショットアニメーション（一度再生してアイドルに戻る）
+これらのアニメーションは一度再生されると自動的にアイドル状態に戻ります：
 - **Jumping** - 地面から離れる垂直ジャンプアニメーション
+- **HeadNodYes** - 肯定的なうなずきジェスチャー
+- **ShakingHeadNo** - 否定的な首振りジェスチャー
+- **QuickFormalBow** - フォーマルなお辞儀アニメーション
+- **Backflip** - バク宙/宙返りアニメーション（空中での高さを含む）
+- **Disappointed** - がっかり/落胆した表情のポーズ
 
-これらのアニメーションを制御するには `avatar_play_animation` をアニメーション名と共に使用します。ループアニメーションは `play: false` で同じコマンドを呼び出すことで停止できます。
+### 自動的なターンアニメーション
+`avatar_set_rotation` を使用する場合、回転方向に基づいてターンアニメーションが自動的に再生されます：
+- **RightTurn** - 右回転（時計回り）で自動トリガー
+- **LeftTurn** - 左回転（反時計回り）で自動トリガー
+
+ユーザー向けのアニメーションは `avatar_play_animation` でアニメーション名を指定して制御します。ループアニメーションは `play: false` で停止できます。ワンショットアニメーションは手動では停止できず、自動的に完了します。
 
 ## ユーザーインタラクションシステム
 

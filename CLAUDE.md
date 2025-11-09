@@ -110,25 +110,40 @@ The system includes a sophisticated animation management system with two types o
 
 ### AnimationType System
 - **Loop Animations**: Continue playing until explicitly stopped (bool parameters in Animator)
-  - Waving, Cheering, HouseDancing
-  - Controlled by `PlayAnimationName` bool parameters
+  - User-controllable: `Waving`, `Cheering`, `HouseDancing`, `RobotHipHopDance`
+  - Internal: `HappyIdle` (default idle state), `Walk` (movement system)
+  - Controlled by `Play{AnimationName}` bool parameters
   - Can be stopped with `play: false`
 
 - **OneShot Animations**: Play once and automatically return to idle (trigger parameters in Animator)
-  - Jumping
-  - Controlled by `PlayAnimationName` trigger parameters
+  - User-controllable: `Jumping`, `HeadNodYes`, `ShakingHeadNo`, `QuickFormalBow`, `Backflip`, `Disappointed`
+  - Internal: `RightTurn`, `LeftTurn` (rotation system)
+  - Controlled by `Play{AnimationName}` trigger parameters
   - Cannot be manually stopped (complete automatically)
 
+### Naming Convention
+- All animation identifiers use **CamelCase** (e.g., `RobotHipHopDance`, `HeadNodYes`)
+- FBX file names may contain spaces (e.g., `Robot Hip Hop Dance.fbx`)
+- Animation clip names, Animator states, and parameters use CamelCase
+- Internal/automatic animations excluded from `get_available_animations` response:
+  - `HappyIdle`, `Walk`, `RightTurn`, `LeftTurn`
+
 ### Root Motion Configuration
+- **RobotHipHopDance**: Rotation and XZ movement enabled for dynamic dance (Bake Into Pose)
+- **Backflip**: Vertical movement enabled for realistic aerial motion (Bake Into Pose Y)
 - **Jumping**: Vertical movement enabled for realistic ground clearance
 - **HouseDancing**: Rotation and XZ movement enabled for dynamic dance
 - **Cheering/Waving**: In-place animations without translation
+- **HeadNodYes/ShakingHeadNo/QuickFormalBow**: In-place head/body gestures without translation
+- **Disappointed**: In-place animation without translation
 
 ### Implementation Details
 - Automatic type detection in `AnimationController.cs`
 - Mixamo animation integration with proper Root Motion settings
+- Root Motion Node set to `<None>` to maintain proper positioning
 - JsonUtility-compatible serialization for MCP communication
 - Automatic controller detection and setup
+- `GetAvailableAnimations()` filters out internal/automatic animations
 
 ## User Management System
 
