@@ -20,12 +20,23 @@ namespace AiAvatar.Avatar {
         // Animation type definition table
         private Dictionary<string, AnimationType> animationTypes = new Dictionary<string, AnimationType>()
         {
+            // Internal animations (not exposed as available animations)
+            {"HappyIdle", AnimationType.Loop},
+            {"Walk", AnimationType.Loop},
+            {"RightTurn", AnimationType.OneShot},
+            {"LeftTurn", AnimationType.OneShot},
+
+            // User-controllable animations
             {"Waving", AnimationType.Loop},
             {"Cheering", AnimationType.Loop},
             {"HouseDancing", AnimationType.Loop},
+            {"RobotHipHopDance", AnimationType.Loop},
             {"Jumping", AnimationType.OneShot},
-            {"RightTurn", AnimationType.OneShot},
-            {"LeftTurn", AnimationType.OneShot}
+            {"HeadNodYes", AnimationType.OneShot},
+            {"ShakingHeadNo", AnimationType.OneShot},
+            {"QuickFormalBow", AnimationType.OneShot},
+            {"Backflip", AnimationType.OneShot},
+            {"Disappointed", AnimationType.OneShot}
         };
         
         private void Start()
@@ -131,12 +142,12 @@ namespace AiAvatar.Avatar {
         public List<string> GetAvailableAnimations()
         {
             // Return only user-controllable animations via play_animation command
-            // Exclude internal/automatic animations (Walk, RightTurn, LeftTurn)
+            // Exclude internal/automatic animations
             var userAnimations = new List<string>();
             foreach (var animName in animationTypes.Keys)
             {
                 // Exclude animations that are automatically controlled by other systems
-                if (animName != "Walk" && animName != "RightTurn" && animName != "LeftTurn")
+                if (animName != "HappyIdle" && animName != "Walk" && animName != "RightTurn" && animName != "LeftTurn")
                 {
                     userAnimations.Add(animName);
                 }
