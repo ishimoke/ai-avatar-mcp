@@ -23,7 +23,9 @@ namespace AiAvatar.Avatar {
             {"Waving", AnimationType.Loop},
             {"Cheering", AnimationType.Loop},
             {"HouseDancing", AnimationType.Loop},
-            {"Jumping", AnimationType.OneShot}
+            {"Jumping", AnimationType.OneShot},
+            {"RightTurn", AnimationType.OneShot},
+            {"LeftTurn", AnimationType.OneShot}
         };
         
         private void Start()
@@ -128,7 +130,18 @@ namespace AiAvatar.Avatar {
 
         public List<string> GetAvailableAnimations()
         {
-            return new List<string>(animationTypes.Keys);
+            // Return only user-controllable animations via play_animation command
+            // Exclude internal/automatic animations (Walk, RightTurn, LeftTurn)
+            var userAnimations = new List<string>();
+            foreach (var animName in animationTypes.Keys)
+            {
+                // Exclude animations that are automatically controlled by other systems
+                if (animName != "Walk" && animName != "RightTurn" && animName != "LeftTurn")
+                {
+                    userAnimations.Add(animName);
+                }
+            }
+            return userAnimations;
         }
 
         public AnimationType GetAnimationType(string animationName)
@@ -203,6 +216,15 @@ namespace AiAvatar.Avatar {
                 return animator.GetCurrentAnimatorStateInfo(layer);
             }
             return default(AnimatorStateInfo);
+        }
+
+        public float GetAnimationDuration(string clipName)
+        {
+            if (availableClips.ContainsKey(clipName))
+            {
+                return availableClips[clipName].length;
+            }
+            return 0f;
         }
     }
 }

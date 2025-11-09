@@ -602,21 +602,12 @@ namespace AiAvatar.Network
                 // Convert degrees to quaternion
                 var rotation = Quaternion.Euler(pitch, yaw, roll);
 
-                // Apply rotation to avatar
+                // Apply rotation to avatar with animation
                 if (avatarRoot != null)
                 {
                     MainThreadQueue.Enqueue(() =>
                     {
-                        avatarRoot.rotation = rotation;
-                        Debug.Log($"[McpBridge] Avatar rotation applied: {rotation}");
-                    });
-
-                    SendSuccessResponse(msg.id, new {
-                        rotated = true,
-                        yaw = yaw,
-                        pitch = pitch,
-                        roll = roll,
-                        quaternion = new float[] { rotation.x, rotation.y, rotation.z, rotation.w }
+                        StartCoroutine(PlayTurnAnimationAndRotate(rotation, yaw, pitch, roll, msg.id));
                     });
                 }
                 else
@@ -629,6 +620,77 @@ namespace AiAvatar.Network
                 Debug.LogError($"[McpBridge] Error setting rotation: {e.Message}");
                 SendErrorResponse(msg.id, $"Rotation error: {e.Message}");
             }
+        }
+
+        private System.Collections.IEnumerator PlayTurnAnimationAndRotate(Quaternion targetRotation, float targetYaw, float targetPitch, float targetRoll, string messageId)
+        {
+            if (avatarRoot == null || anim == null)
+            {
+                SendErrorResponse(messageId, "Avatar root or AnimationController not found");
+                yield break;
+            }
+
+            // Calculate turn direction based on current and target yaw
+            float currentYaw = avatarRoot.rotation.eulerAngles.y;
+            float yawDifference = Mathf.DeltaAngle(currentYaw, targetYaw);
+
+            string turnAnimationName = yawDifference > 0 ? "LeftTurn" : "RightTurn";
+            Debug.Log($"[McpBridge] Current Yaw: {currentYaw}°, Target Yaw: {targetYaw}°, Difference: {yawDifference}°, Turn: {turnAnimationName}");
+
+            // Play turn animation
+            anim.PlayAnimation(turnAnimationName, true);
+            Debug.Log($"[McpBridge] Playing {turnAnimationName} animation");
+
+            // Get animation duration from the animation clip
+            float animationDuration = anim.GetAnimationDuration(turnAnimationName);
+            if (animationDuration <= 0)
+            {
+                // Default to 1 second if duration not found
+                animationDuration = 1f;
+                Debug.LogWarning($"[McpBridge] Animation duration not found for {turnAnimationName}, using default: {animationDuration}s");
+            }
+
+            // Wait for animation to complete
+            yield return new WaitForSeconds(animationDuration);
+
+            // Get the rotation after animation completes
+            // The animation's root motion should have already updated the rotation
+            float finalYaw = avatarRoot.rotation.eulerAngles.y;
+            float rotationDifference = Mathf.Abs(Mathf.DeltaAngle(finalYaw, targetYaw));
+
+            Debug.Log($"[McpBridge] Animation completed. Final Yaw: {finalYaw}°, Target Yaw: {targetYaw}°, Difference: {rotationDifference}°");
+
+            // Only apply rotation adjustment if the difference is significant (> 2 degrees)
+            // This allows the animation's root motion to take effect
+            if (rotationDifference > 2f)
+            {
+                avatarRoot.rotation = targetRotation;
+                Debug.Log($"[McpBridge] Avatar rotation fine-tuned to: {targetRotation}");
+            }
+            else
+            {
+                // Keep the animation's rotation result
+                Debug.Log($"[McpBridge] Animation rotation is close to target, keeping animation result");
+            }
+
+            // Return to Idle state
+            anim.StopAnimation(0);
+            Debug.Log($"[McpBridge] Returned to Idle state");
+
+            // Get final rotation after animation
+            Quaternion finalRotation = avatarRoot.rotation;
+
+            // Send success response
+            SendSuccessResponse(messageId, new {
+                rotated = true,
+                yaw = targetYaw,
+                pitch = targetPitch,
+                roll = targetRoll,
+                quaternion = new float[] { finalRotation.x, finalRotation.y, finalRotation.z, finalRotation.w },
+                animation = turnAnimationName,
+                duration = animationDuration,
+                finalYaw = finalYaw
+            });
         }
 
         private void HandleSetExpression(RpcBase msg, string json)
