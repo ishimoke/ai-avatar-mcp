@@ -55,7 +55,7 @@ async function runTest() {
 
         // 4. Load VRM model - should preserve position
         console.log('\nStep 4: Load VRM (should preserve position)');
-        await sendToolCall('avatar_load_vrm', { filePath: 'in3D-Kenya.vrm' });
+        await sendToolCall('avatar_load_vrm', { filePath: 'mob-robot3a.vrm' });
 
         // Wait for VRM to load
         await new Promise(resolve => setTimeout(resolve, 3000));
