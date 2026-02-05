@@ -9,8 +9,8 @@ namespace AiAvatar.Testing
     {
         [Header("Test Settings")]
         [SerializeField] private bool autoLoadOnStart = true;
-        [SerializeField] private string defaultVrmFile = "in3D-Kenya.vrm";
-        [SerializeField] private string[] availableVrmFiles = { "in3D-Kenya.vrm", "mob-robot3a.vrm", "Rabbit.vrm" };
+        [SerializeField] private string defaultVrmFile = "mob-robot3a.vrm";
+        [SerializeField] private string[] availableVrmFiles = { "mob-robot3a.vrm" };
         
         [Header("Controls")]
         [SerializeField] private KeyCode nextVrmKey = KeyCode.N;

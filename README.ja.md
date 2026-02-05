@@ -1,8 +1,12 @@
-# AI Avatar 2025
+# AI Avatar MCP
+
+[![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
 
 [English README](README.md)
 
-AI アシスタント（Claude Desktop など）がカスタム MCP（Model Control Protocol）実装を通じて Unity ベースの 3D アバターをリアルタイム制御できるシステムです。
+AI アシスタント（Claude Desktop など）が、
+カスタム実装された MCP（Model Context Protocol）を通じて
+Unity ベースの 3D アバターとリアルタイムにインタラクションできるシステムです。
 
 ## 機能
 
@@ -12,11 +16,27 @@ AI アシスタント（Claude Desktop など）がカスタム MCP（Model Cont
 - **ライブ状態同期**: 15Hz でのリアルタイムアバター状態更新
 - **Claude Desktop 連携**: シームレスな AI 統合のためのネイティブ MCP ツール
 
+## なぜ Model Context Protocol (MCP) なのか
+
+本プロジェクトでは、AI によるアバター操作を
+単なるコマンド実行ではなく、「コンテキスト駆動のインタラクション」として設計しています。
+
+MCP を通じて、以下のような情報を AI のコンテキストとして提供します：
+
+- アバターの状態や現在の動作
+- ユーザーの位置・向き・距離
+- ユーザーとアバター間の空間的関係
+
+これにより、AI は空間や身体性を考慮した判断が可能になり、
+より自然で文脈を理解したアバターインタラクションを実現できます。
+
 ## システム構成
 
 ```
 AI クライアント (Claude Desktop) ←→ MCP サーバー (Node.js) ←→ Unity アバター
 ```
+MCP サーバーは、アバターの状態や空間情報を AI にとっての「コンテキスト」として提供し、
+AI からの行動意図を Unity 側に伝達します。
 
 ### コンポーネント
 
@@ -42,8 +62,8 @@ AI クライアント (Claude Desktop) ←→ MCP サーバー (Node.js) ←→ 
 
 1. **リポジトリのクローン**
    ```bash
-   git clone https://github.com/ishimoke/ai-avatar-2025.git
-   cd ai-avatar-2025
+   git clone https://github.com/ishimoke/ai-avatar-mcp.git
+   cd ai-avatar-mcp
    ```
 
 2. **MCP サーバーの起動**
@@ -62,7 +82,7 @@ AI クライアント (Claude Desktop) ←→ MCP サーバー (Node.js) ←→ 
    - Claude Desktop に MCP サーバー設定を追加
    - 会話内でアバター制御ツールを直接使用
 
-## 利用可能な MCP ツール
+## 利用可能な MCP ツール（コンテキスト & インタラクション API）
 
 ### アバター管理
 - `avatar_list_available_vrms` - StreamingAssets/Models 内の VRM モデル一覧
@@ -281,8 +301,14 @@ avatar_set_rotation({ yaw: 45, pitch: -10, roll: 5 })
 4. ブランチにプッシュ（`git push origin feature/amazing-feature`）
 5. プルリクエストを作成
 
+## ライセンス
+
+このプロジェクトは Apache License 2.0 の下でライセンスされています。詳細は [LICENSE](LICENSE) ファイルをご覧ください。
+
 ## 謝辞
 
 - [VRM コンソーシアム](https://vrm.dev/) による VRM 形式仕様
 - [UniVRM](https://github.com/vrm-c/UniVRM) による Unity VRM サポート
 - [Anthropic](https://www.anthropic.com) による Claude Desktop と MCP プロトコル
+
+本プロジェクトの一部は Claude Code をはじめとする AI ツールの支援により実装されましたが、最終的なレビューおよび統合は作者が行っています。

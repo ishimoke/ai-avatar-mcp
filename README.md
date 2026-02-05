@@ -1,8 +1,12 @@
-# AI Avatar 2025
+# AI Avatar MCP
+
+[![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
 
 [日本語版 README](README.ja.md)
 
-A real-time AI-controlled avatar system that enables AI assistants (like Claude Desktop) to control Unity-based 3D avatars through a custom MCP (Model Control Protocol) implementation.
+A real-time AI-controlled avatar system that enables AI assistants
+to interact with Unity-based 3D avatars via a custom implementation
+of the Model Context Protocol (MCP).
 
 ## Features
 
@@ -12,11 +16,26 @@ A real-time AI-controlled avatar system that enables AI assistants (like Claude 
 - **Live State Synchronization**: Real-time avatar state updates at 15Hz
 - **Claude Desktop Integration**: Native MCP tools for seamless AI interaction
 
+## Why Model Context Protocol (MCP)?
+
+This project is built around the idea that an AI-controlled avatar should be driven by
+**context**, not just commands.
+
+Through MCP, the system provides AI models with rich contextual information such as:
+
+- Avatar state and current actions
+- User position, orientation, and distance
+- Spatial relationships between the user and the avatar
+
+This allows AI assistants to reason about space, embodiment, and interaction,
+rather than issuing simple animation or movement commands.
+
 ## System Architecture
 
 ```
-AI Client (Claude Desktop) ←→ MCP Server (Node.js) ←→ Unity Avatar
+AI Client (e.g. Claude Desktop) ←→ MCP Server (Node.js) ←→ Unity Avatar
 ```
+The MCP server exposes avatar state and spatial information as contextual data for AI models, and receives action intents in return.
 
 ### Components
 
@@ -42,8 +61,8 @@ AI Client (Claude Desktop) ←→ MCP Server (Node.js) ←→ Unity Avatar
 
 1. **Clone the repository**
    ```bash
-   git clone https://github.com/ishimoke/ai-avatar-2025.git
-   cd ai-avatar-2025
+   git clone https://github.com/ishimoke/ai-avatar-mcp.git
+   cd ai-avatar-mcp
    ```
 
 2. **Start the MCP server**
@@ -62,7 +81,7 @@ AI Client (Claude Desktop) ←→ MCP Server (Node.js) ←→ Unity Avatar
    - Add MCP server configuration to Claude Desktop
    - Use avatar control tools directly in conversations
 
-## Available MCP Tools
+## Available MCP Tools (Context & Interaction APIs)
 
 ### Avatar Management
 - `avatar_list_available_vrms` - List VRM models in StreamingAssets/Models
@@ -281,8 +300,14 @@ avatar_set_rotation({ yaw: 45, pitch: -10, roll: 5 })
 4. Push to branch (`git push origin feature/amazing-feature`)
 5. Open Pull Request
 
+## License
+
+This project is licensed under the Apache License 2.0 - see the [LICENSE](LICENSE) file for details.
+
 ## Acknowledgments
 
 - [VRM Consortium](https://vrm.dev/) for VRM format specification
 - [UniVRM](https://github.com/vrm-c/UniVRM) for Unity VRM support
 - [Anthropic](https://www.anthropic.com) for Claude Desktop and MCP protocol
+
+This project was developed with the assistance of AI tools, including Claude Code. All design decisions, code review, and final integration were performed by the author.

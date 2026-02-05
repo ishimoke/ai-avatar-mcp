@@ -144,9 +144,9 @@ async function runVrmLoadTests() {
     await client.callTool('avatar_get_state');
 
     // Test 4: Try loading another VRM
-    console.log('\n4. Loading another VRM: in3D-Kenya.vrm');
+    console.log('\n4. Loading another VRM: mob-robot3a.vrm');
     const result2 = await client.callTool('avatar_load_vrm', {
-      filePath: 'in3D-Kenya.vrm'
+      filePath: 'mob-robot3a.vrm'
     });
 
     if (result2?.content?.[0]?.text?.includes('loaded successfully')) {
