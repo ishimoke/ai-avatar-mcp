@@ -4,7 +4,7 @@
 
 [日本語版 README](README.ja.md)
 
-A real-time AI-controlled avatar system that enables AI assistants
+A real-time AI-controlled avatar system that enables AI agents
 to interact with Unity-based 3D avatars via a custom implementation
 of the Model Context Protocol (MCP).
 
