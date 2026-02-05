@@ -4,9 +4,9 @@
 
 [English README](README.md)
 
-AI アシスタント（Claude Desktop など）が、
-カスタム実装された MCP（Model Context Protocol）を通じて
-Unity ベースの 3D アバターとリアルタイムにインタラクションできるシステムです。
+AI エージェントが、カスタム実装された Model Context Protocol（MCP）を通じて
+Unity ベースの 3D アバターとリアルタイムにインタラクションする
+AI 制御アバターシステムです。
 
 ## 機能
 
