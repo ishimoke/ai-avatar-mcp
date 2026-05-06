@@ -93,8 +93,7 @@ AI からの行動意図を Unity 側に伝達します。
 - `avatar_walk_to` / `avatar_teleport_to` - アバターを指定位置に移動
 - `avatar_set_rotation` - 度数法でアバターの向きを設定（ターンアニメーションが自動再生）
 - `avatar_play_animation` - 名前でアニメーションを再生・停止（利用可能なアニメーションセクション参照）
-- `avatar_stop_movement` / `avatar_stop_animation` - 動作を停止
-- `avatar_play_waving` / `avatar_stop_waving` - ジェスチャー制御（レガシー）
+- `avatar_stop_movement` - 移動を停止
 
 ### 表情
 - `avatar_set_emotion` - 排他的な感情を設定（他の感情を自動的にリセット）

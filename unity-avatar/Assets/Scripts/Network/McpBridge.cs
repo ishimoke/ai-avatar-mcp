@@ -186,14 +186,6 @@ namespace AiAvatar.Network
                     HandleGetUserInfo(inc);
                     break;
 
-                case "play_waving":
-                    HandlePlayWaving(inc);
-                    break;
-
-                case "stop_waving":
-                    HandleStopWaving(inc);
-                    break;
-
                 case "list_available_vrms":
                     HandleListAvailableVrms(inc);
                     break;
@@ -443,30 +435,6 @@ namespace AiAvatar.Network
                 Debug.LogError($"[McpBridge] Error getting user info: {e.Message}");
                 SendErrorResponse(msg.id, $"User info error: {e.Message}");
             }
-        }
-
-        private void HandlePlayWaving(RpcBase msg)
-        {
-            if (anim == null)
-            {
-                SendErrorResponse(msg.id, "AnimationController not found");
-                return;
-            }
-
-            MainThreadQueue.Enqueue(() => anim.PlayWaving());
-            SendSuccessResponse(msg.id, new { playing = "waving" });
-        }
-
-        private void HandleStopWaving(RpcBase msg)
-        {
-            if (anim == null)
-            {
-                SendErrorResponse(msg.id, "AnimationController not found");
-                return;
-            }
-
-            MainThreadQueue.Enqueue(() => anim.StopWaving());
-            SendSuccessResponse(msg.id, new { stopped = "waving" });
         }
 
         private void HandlePlayAnimation(RpcBase msg, string json)

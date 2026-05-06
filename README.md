@@ -92,8 +92,7 @@ The MCP server exposes avatar state and spatial information as contextual data f
 - `avatar_walk_to` / `avatar_teleport_to` - Move avatar to position
 - `avatar_set_rotation` - Set avatar rotation using degree angles (Turn animations auto-trigger)
 - `avatar_play_animation` - Play or stop animations by name (see Available Animations section)
-- `avatar_stop_movement` / `avatar_stop_animation` - Stop actions
-- `avatar_play_waving` / `avatar_stop_waving` - Gesture controls (legacy)
+- `avatar_stop_movement` - Stop movement
 
 ### Expressions
 - `avatar_set_emotion` - Set exclusive emotion (automatically resets other emotions)
