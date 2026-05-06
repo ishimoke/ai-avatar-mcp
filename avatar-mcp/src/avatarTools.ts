@@ -149,30 +149,6 @@ export const AVATAR_TOOLS: McpTool[] = [
     }
   },
   {
-    name: 'avatar_play_animation',
-    description: 'Play an animation clip on the avatar',
-    inputSchema: {
-      type: 'object',
-      properties: {
-        clipName: {
-          type: 'string',
-          description: 'Name of the animation clip to play'
-        },
-        layer: {
-          type: 'integer',
-          default: 0,
-          description: 'Animation layer (0 = base layer)'
-        },
-        crossfadeDuration: {
-          type: 'integer',
-          default: 0,
-          description: 'Crossfade duration in milliseconds'
-        }
-      },
-      required: ['clipName']
-    }
-  },
-  {
     name: 'avatar_set_expression',
     description: 'Set facial expression or blendshape on the avatar',
     inputSchema: {
@@ -251,36 +227,6 @@ export const AVATAR_TOOLS: McpTool[] = [
   {
     name: 'avatar_stop_movement',
     description: 'Stop current avatar movement and return to idle',
-    inputSchema: {
-      type: 'object',
-      properties: {}
-    }
-  },
-  {
-    name: 'avatar_stop_animation',
-    description: 'Stop current animation and return to idle',
-    inputSchema: {
-      type: 'object',
-      properties: {
-        layer: {
-          type: 'integer',
-          default: 0,
-          description: 'Animation layer to stop (0 = base layer)'
-        }
-      }
-    }
-  },
-  {
-    name: 'avatar_play_waving',
-    description: 'Play waving animation (greeting gesture)',
-    inputSchema: {
-      type: 'object',
-      properties: {}
-    }
-  },
-  {
-    name: 'avatar_stop_waving',
-    description: 'Stop waving animation',
     inputSchema: {
       type: 'object',
       properties: {}
@@ -373,18 +319,6 @@ export class AvatarToolExecutor {
         
         case 'avatar_stop_movement':
           return await this.stopMovement();
-        
-        case 'avatar_stop_animation':
-          return await this.stopAnimation(args.layer || 0);
-        
-        case 'avatar_play_waving':
-          return await this.playWaving();
-        
-        case 'avatar_stop_waving':
-          return await this.stopWaving();
-
-        case 'avatar_play_animation':
-          return await this.playAnimation(args.name, args.play !== false);
 
         case 'avatar_get_user_info':
           return await this.getUserInfo();
@@ -693,63 +627,6 @@ export class AvatarToolExecutor {
       content: [{
         type: 'text',
         text: 'Avatar movement stopped'
-      }]
-    };
-  }
-
-  private async stopAnimation(layer: number): Promise<ToolExecutionResult> {
-    const response = await this.sendUnityCommand('stop_animation', { layer });
-    
-    if (response.error) {
-      return {
-        success: false,
-        error: response.error.message || 'Failed to stop animation'
-      };
-    }
-
-    return {
-      success: true,
-      content: [{
-        type: 'text',
-        text: `Animation stopped on layer ${layer}`
-      }]
-    };
-  }
-
-  private async playWaving(): Promise<ToolExecutionResult> {
-    const response = await this.sendUnityCommand('play_waving', {});
-    
-    if (response.error) {
-      return {
-        success: false,
-        error: response.error.message || 'Failed to start waving animation'
-      };
-    }
-
-    return {
-      success: true,
-      content: [{
-        type: 'text',
-        text: 'Waving animation started'
-      }]
-    };
-  }
-
-  private async stopWaving(): Promise<ToolExecutionResult> {
-    const response = await this.sendUnityCommand('stop_waving', {});
-
-    if (response.error) {
-      return {
-        success: false,
-        error: response.error.message || 'Failed to stop waving animation'
-      };
-    }
-
-    return {
-      success: true,
-      content: [{
-        type: 'text',
-        text: 'Waving animation stopped'
       }]
     };
   }
